@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">Français</a> · English</p>
 
-On a train, in a café or at a hotel, other devices on the network can try to reach your Mac. ProtectGo blocks non-essential incoming connections, stops your local Supabase databases, opens your VPN and tells you what is left to fix.
+On a train, in a café or at a hotel, other devices on the network can try to reach your Mac. ProtectGo blocks non-essential incoming connections, stops your local Supabase databases, opens your VPN and tells you what is left to fix. If your VPN drops along the way, a notification warns you.
 
 The app's interface is in French. Its labels are quoted below with their meaning.
 
@@ -23,6 +23,7 @@ The app's interface is in French. Its labels are quoted below with their meaning
 | Blocks non-essential incoming connections and enables stealth mode | Restores the firewall to the state found before activation |
 | Stops local Supabase stacks, keeping their data | Does not restart Supabase |
 | Opens your VPN, without connecting it for you | Does not close your VPN |
+| Watches your VPN and [alerts you](#vpn-alert) when it does not protect you | Stops the alerts |
 | Shows a security report | Refreshes the report |
 
 macOS asks for your password when the firewall has to change. ProtectGo never sees it.
@@ -117,7 +118,7 @@ The app stays open while protection is on, even with its window closed: it is wh
 | Verrouillage (lock) | The delay before a password is required after sleep |
 | Sauvegarde (backup) | Git projects in `~/Projets` are committed and pushed, as of the last exchange with the remote |
 
-The firewall, VPN and ports are checked again every 10 seconds. The rest is checked at launch, on every toggle and with **Actualiser** (refresh).
+The firewall, VPN and ports are checked again every 10 seconds and whenever the network changes. The rest is checked at launch, on every toggle and with **Actualiser** (refresh).
 
 To get the report in the Terminal, without changing anything:
 
@@ -149,8 +150,9 @@ flowchart TD
 1. On a click, macOS opens the app. The toggle is sandboxed by macOS and cannot change the firewall itself.
 2. The app saves the firewall state, then asks macOS to block everything. It then reads the real state again instead of assuming that the change worked.
 3. It stops local Supabase stacks, opens your VPN and shows the report.
-4. Every 10 seconds, it reads the firewall again and updates the state file. Once that file is more than 90 seconds old, it is no longer trusted: the state shown becomes "Non vérifié".
-5. When turned off, it restores the saved state. If the firewall was off before, it is turned off again.
+4. Every 10 seconds, and whenever the network changes, it reads the firewall again, checks the VPN and updates the state file. Once that file is more than 90 seconds old, it is no longer trusted: the state shown becomes "Non vérifié".
+5. If the VPN no longer protects the traffic, it checks again about 5 seconds later, then sends a single notification. It removes it when the VPN is back.
+6. When turned off, it restores the saved state. If the firewall was off before, it is turned off again.
 
 ### Why it works this way
 
@@ -164,7 +166,7 @@ flowchart TD
 
 ## Privacy
 
-ProtectGo sends no data: no account, no statistics, no server. To check ports, it only connects to your own Mac's addresses.
+ProtectGo sends no data: no account, no statistics, no server. To check ports, it only connects to your own Mac's addresses. Alerts are created by the app itself, without going through a server.
 
 | What is stored | Where |
 |---|---|
