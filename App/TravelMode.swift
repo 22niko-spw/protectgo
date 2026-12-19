@@ -9,12 +9,7 @@ final class TravelMode: ObservableObject {
         var readFirewall: () -> Firewall.State? = Firewall.read
         var runAsAdmin: @MainActor (_ command: String, _ prompt: String) -> Firewall.AdminResult = { Firewall.runAsAdmin($0, prompt: $1) }
         var stopSupabase: () -> Check = { Supabase().stopAll() }
-        var openVPN: @MainActor () async -> Void = {
-            guard let app = VPNApp().selected else { return }
-            let config = NSWorkspace.OpenConfiguration()
-            config.activates = false
-            _ = try? await NSWorkspace.shared.openApplication(at: app, configuration: config)
-        }
+        var openVPN: @MainActor () async -> String? = { await VPNApp().open() }
         var fullReport: (_ supabase: Check?) -> [Check] = { Audit.all(supabase: $0) }
         var liveReport: (_ firewall: Firewall.State?) -> [Check] = { Audit.live($0) }
         var readState: () -> Protection = SharedState.read
@@ -80,11 +75,14 @@ final class TravelMode: ObservableObject {
         if on {
             busy = "Arrêt des Supabase locaux…"
             supabase = await background(system.stopSupabase)
-            await system.openVPN()
+            await openVPN()
         }
         busy = "Bilan en cours…"
         await report(supabase)
     }
+
+    /// Protection stays on when the VPN app does not open: only the user can fix that.
+    func openVPN() async { message = await system.openVPN() }
 
     func refresh() async {
         guard busy == nil else { return }

@@ -43,7 +43,7 @@ cd protectgo
 ./build.sh
 ```
 
-Le script compile l'app, lance ses tests et l'installe dans `~/Applications`. Ouvre ensuite ProtectGo une première fois.
+Le script compile l'app, lance ses tests et l'installe dans `~/Applications`. Ouvre ensuite ProtectGo une première fois et choisis ton VPN.
 
 ### Ajouter l'interrupteur
 
@@ -52,9 +52,15 @@ Le script compile l'app, lance ses tests et l'installe dans `~/Applications`. Ou
 
 ### Choisir ton VPN
 
-Dans la fenêtre de ProtectGo, **VPN à ouvrir** indique l'app lancée à chaque activation. Par défaut, c'est NordVPN s'il est installé. Tu peux choisir une autre app, ou **Aucun**.
+<p align="center"><img src="docs/vpn.png" width="420" alt="Premier écran de ProtectGo : choisir l'app de son VPN, ou indiquer qu'on n'en utilise pas"></p>
 
-Ce choix ne change rien à la vérification : ProtectGo regarde si le trafic du Mac passe par un tunnel VPN, quelle que soit la marque. Seul NordVPN a été testé. Une extension de navigateur ou un VPN qui ne couvre qu'une partie du trafic s'affiche comme non connecté.
+À la première ouverture, ProtectGo te demande quelle app VPN il doit ouvrir à chaque activation. Si tu n'en as pas, coche **Je n'utilise pas de VPN**.
+
+Ton choix est gardé, même après avoir désactivé et quitté l'app. Pour en changer, clique sur l'engrenage : c'est pris en compte tout de suite, sans redémarrer. Si l'app choisie est désinstallée, ProtectGo te repose la question à sa prochaine ouverture.
+
+Si l'app choisie ne ressemble pas à un VPN, un avertissement s'affiche, mais tu peux continuer : certains vrais VPN ne se déclarent pas à macOS.
+
+Ce choix ne change rien à la vérification : ProtectGo regarde si le trafic du Mac passe par un tunnel VPN, quelle que soit la marque. Seul NordVPN a été testé. Pour un VPN sans app, par exemple réglé dans Réglages Système, coche **Je n'utilise pas de VPN** : il sera quand même vérifié. Une extension de navigateur ou un VPN qui ne couvre qu'une partie du trafic s'affiche comme non connecté.
 
 ## Utiliser
 
@@ -159,6 +165,7 @@ Le bilan affiche des noms de projets et d'apps, mais il n'est pas enregistré. R
 | `build.sh` échoue dès le début | Vérifie que le certificat « Apple Development » existe dans Xcode. |
 | L'ancienne version est toujours là après une mise à jour | Quitte ProtectGo avec ⌘Q, puis rouvre-le. |
 | La page de connexion du wifi ne s'ouvre pas | Coupe le VPN le temps de la valider, puis reconnecte-le aussitôt. |
+| Le message dit que ton VPN ne s'est pas ouvert | Lance-le toi-même : le pare-feu reste actif. Si l'app est introuvable, choisis-la à nouveau avec l'engrenage. |
 | Un Supabase ne répond plus | Il a été arrêté à l'activation. Relance `supabase start` dans son projet. |
 
 ## Désinstaller
@@ -189,4 +196,4 @@ Cette commande compile et lance les tests, sans installer l'app.
 | `Control/` | L'interrupteur du centre de contrôle, isolé par macOS (sandbox) |
 | `Shared/` | Le code commun aux deux |
 | `Config/` | Les réglages et les droits de l'interrupteur |
-| `docs/` | Le logo et la capture d'écran |
+| `docs/` | Le logo et les captures d'écran |
