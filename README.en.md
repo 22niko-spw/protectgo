@@ -216,3 +216,7 @@ This builds the app and runs the tests without installing.
 | `Shared/` | Code used by both |
 | `Config/` | The toggle's settings and entitlements |
 | `docs/` | The logo and the screenshots |
+
+## License
+
+[MIT](LICENSE): you may use, modify and share this code, as long as you keep the author's notice.

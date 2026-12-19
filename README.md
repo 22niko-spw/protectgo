@@ -214,3 +214,7 @@ Cette commande compile et lance les tests, sans installer l'app.
 | `Shared/` | Le code commun aux deux |
 | `Config/` | Les réglages et les droits de l'interrupteur |
 | `docs/` | Le logo et les captures d'écran |
+
+## Licence
+
+[MIT](LICENSE) : tu peux utiliser, modifier et partager ce code, en gardant la mention de l'auteur.
