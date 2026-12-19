@@ -277,6 +277,8 @@ enum SelfTest {
             var prompts: [String] = [], commands: [String] = []
             var vpn = true, stops = 0, vpnFailure: String?
             var alerts: [String] = [], cleared = 0, alertsAllowed = true, recheck: (@MainActor () async -> Void)?, time = Date(timeIntervalSince1970: 0)
+            /// Makes the next fast check wait, after it has read the firewall.
+            var gate: DispatchSemaphore?, waiting = false
         }
         let suite = "com.niko.protectgo.selftest"
         let defaults = UserDefaults(suiteName: suite)!
@@ -296,7 +298,10 @@ enum SelfTest {
             system.openVPN = { mac.vpnFailure }
             let live: (Firewall.State?) -> [Check] = { [Audit.firewallCheck($0), Check(mac.vpn ? .ok : .warning, "VPN", ""),
                                                       Audit.portsCheck("COMMAND", services: ["web (80)"], blocked: $0?.blocksAll == true)] }
-            system.liveReport = live
+            system.liveReport = { state in
+                if let gate = mac.gate { mac.gate = nil; mac.waiting = true; gate.wait() }
+                return live(state)
+            }
             system.fullReport = { _ in live(mac.firewall) }
             system.readState = { mac.published }
             system.writeState = { mac.published = $0 }
@@ -360,6 +365,19 @@ enum SelfTest {
         expect(mode.active && mode.busy == nil, "a click during the startup report is kept")
         mode.willQuit()
         expect(mac.published == .unverified, "quitting withdraws the claim")
+
+        mac = Mac(); mode = make(mac)
+        let gate = DispatchSemaphore(value: 0), checked = mode
+        mac.gate = gate
+        async let late: Void = checked.poll()
+        for _ in 0..<500 where !mac.waiting { try? await Task.sleep(for: .milliseconds(10)) }
+        expect(mac.waiting, "control: a check is still running when protection is turned on")
+        await mode.set(true)
+        gate.signal()
+        await late
+        expect(mode.active && mac.published == .protected, "a check from before the activation does not hide the protection")
+        await mode.set(false)
+        expect(mac.firewall?.level == 0, "a check from before the activation does not lose the previous settings")
 
         mac = Mac(); mac.vpnFailure = "VPN absent"; mode = make(mac)
         await mode.set(true)

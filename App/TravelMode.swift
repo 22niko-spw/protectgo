@@ -44,6 +44,8 @@ final class TravelMode: ObservableObject {
     private let system: System
     private var timer: Timer?
     private var changing = false
+    /// Counts the changes made to the firewall. A check that started before the last one describes the past.
+    private var changes = 0
     private var readable = false
     private var vpnAlert = VPNAlert()
     private var rechecking = false
@@ -88,6 +90,7 @@ final class TravelMode: ObservableObject {
             let previous = savedState()
             let result = system.runAsAdmin(on ? Firewall.protectCommand : Firewall.restoreCommand(previous),
                                            on ? tr("ProtectGo veut activer le pare-feu.", "ProtectGo wants to turn on the firewall.") : Firewall.restorePrompt(previous))
+            changes += 1
             switch result {
             case .done: break
             case .cancelled: message = tr("Annulé : rien n'a été modifié.", "Cancelled: nothing was changed.")
@@ -127,20 +130,22 @@ final class TravelMode: ObservableObject {
     }
 
     private func report(_ supabase: Check?, unlessChanging: Bool = false) async {
-        let build = system.fullReport
+        let build = system.fullReport, started = changes
         let result = await background { build(supabase) }
-        if unlessChanging, changing { return }
+        if started != changes || unlessChanging && changing { return }
         checks = result
         reportDate = Date()
     }
 
     /// Fast checks, so that neither the window nor the control keeps a reassuring state that is over.
     func poll() async {
-        let read = system.readFirewall, live = system.liveReport
+        let read = system.readFirewall, live = system.liveReport, started = changes
         let (state, fresh) = await background { () -> (Firewall.State?, [Check]) in
             let state = read()
             return (state, live(state))
         }
+        // Too late: its result would hide the new state and erase the settings saved to be restored.
+        guard started == changes else { return }
         let before = active
         readable = state != nil
         active = state?.blocksAll == true
