@@ -61,7 +61,7 @@ final class TravelMode: ObservableObject {
             if on, let before { save(before) }
             let previous = savedState()
             let result = system.runAsAdmin(on ? Firewall.protectCommand : Firewall.restoreCommand(previous),
-                                           on ? "Mode voyage veut activer le pare-feu." : Firewall.restorePrompt(previous))
+                                           on ? "ProtectGo veut activer le pare-feu." : Firewall.restorePrompt(previous))
             switch result {
             case .done: break
             case .cancelled: message = "Annulé : rien n'a été modifié."

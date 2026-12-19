@@ -16,6 +16,8 @@ enum Protection: String {
 
 /// State published by the app (not sandboxed) and read by the Control Center extension (sandboxed).
 enum SharedState {
+    // The identifiers keep the app's first name, "Mode voyage": changing them would lose the saved
+    // firewall settings and the toggle already placed in Control Center.
     static let controlKind = "com.niko.modevoyage.control"
 
     /// The real home folder: NSHomeDirectory() points to the container in a sandboxed process.

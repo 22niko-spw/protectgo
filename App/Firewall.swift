@@ -35,8 +35,8 @@ enum Firewall {
     /// Says what the password is for, so that turning the firewall off is never a surprise.
     static func restorePrompt(_ previous: State?) -> String {
         previous?.level == 0
-            ? "Mode voyage va éteindre complètement le pare-feu, comme avant son activation."
-            : "Mode voyage va lever le blocage total. Le pare-feu restera activé."
+            ? "ProtectGo va éteindre complètement le pare-feu, comme avant son activation."
+            : "ProtectGo va lever le blocage total. Le pare-feu restera activé."
     }
 
     private static func command(_ flags: [String]) -> String {

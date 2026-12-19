@@ -12,7 +12,7 @@ struct ContentView: View {
                     .frame(width: 44)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(mode.active ? "Mode voyage activé" : "Mode voyage désactivé").font(.title2.bold())
+                    Text(mode.active ? "ProtectGo activé" : "ProtectGo désactivé").font(.title2.bold())
                     Text(mode.busy ?? mode.message ?? (mode.active
                         ? "Les connexions entrantes non essentielles sont bloquées."
                         : "À activer avant de rejoindre un wifi public."))
