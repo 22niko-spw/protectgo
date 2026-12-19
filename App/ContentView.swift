@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @ObservedObject var mode = TravelMode.shared
+    @State private var vpnName = VPNApp().name
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -29,6 +30,17 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack {
+                Text("VPN à ouvrir")
+                Menu(vpnName ?? "Aucun") {
+                    Button("Choisir une app…") { if VPNApp().choose() { vpnChanged() } }
+                    Button("Aucun") { VPNApp().select(nil); vpnChanged() }
+                }
+                .fixedSize()
+                .accessibilityLabel("VPN à ouvrir : \(vpnName ?? "aucun")")
+                Spacer()
+            }
+            .disabled(mode.busy != nil)
+            HStack {
                 Button("Actualiser") { Task { await mode.refresh() } }
                 if let date = mode.reportDate {
                     Text("Bilan complet à \(date.formatted(date: .omitted, time: .shortened)). Pare-feu, VPN et ports suivis en continu.")
@@ -42,6 +54,11 @@ struct ContentView: View {
         }
         .padding(20)
         .frame(minWidth: 480, minHeight: 460)
+    }
+
+    private func vpnChanged() {
+        vpnName = VPNApp().name
+        Task { await mode.poll() }
     }
 
     private func row(_ check: Check) -> some View {
