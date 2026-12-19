@@ -27,15 +27,23 @@ macOS demande ton mot de passe quand le pare-feu doit changer. ProtectGo ne le v
 
 ## Installer
 
-Il te faut :
+Pour l'instant, tu fabriques l'app sur ton Mac à partir du code. C'est gratuit : **un compte Apple ordinaire suffit, sans abonnement développeur.**
 
-- macOS 26 ou plus récent ;
-- Xcode 26 ou plus récent ;
-- un certificat « Apple Development » : dans Xcode, ajoute ton compte Apple (gratuit) dans Settings › Accounts, puis Manage Certificates.
+Il te faut macOS 26 ou plus récent. Une app VPN et Docker Desktop sont facultatifs.
 
-Une app VPN et Docker Desktop sont facultatifs.
+### 1. Préparer Xcode
 
-Récupère le projet, puis lance le script :
+À faire une seule fois :
+
+1. Installe [Xcode](https://apps.apple.com/app/xcode/id497799835) 26 ou plus récent depuis l'App Store, puis ouvre-le une fois. Le téléchargement est gros.
+2. Dans Xcode, ouvre **Settings › Accounts** et ajoute ton compte Apple.
+3. Clique sur **Manage Certificates**, puis sur **+** et **Apple Development**.
+
+Ce certificat sert à signer l'app : macOS sait ainsi qu'elle vient de toi.
+
+### 2. Fabriquer et installer l'app
+
+Dans le Terminal :
 
 ```bash
 git clone https://github.com/22niko-spw/protectgo.git
@@ -43,7 +51,13 @@ cd protectgo
 ./build.sh
 ```
 
-Le script compile l'app, lance ses tests et l'installe dans `~/Applications`. Ouvre ensuite ProtectGo une première fois et choisis ton VPN.
+Le script compile l'app, lance ses tests et l'installe dans `~/Applications`. Ouvre ensuite ProtectGo et choisis ton VPN.
+
+Pour mettre à jour, quitte ProtectGo, puis lance `git pull` et `./build.sh` dans le même dossier.
+
+### Et sans Xcode ?
+
+Une version prête à télécharger, vérifiée par Apple, est prévue. Elle sera proposée ici, pas sur l'App Store : Apple y interdit aux apps de demander les droits administrateur, nécessaires pour modifier le pare-feu.
 
 ### Ajouter l'interrupteur
 
@@ -163,6 +177,7 @@ Le bilan affiche des noms de projets et d'apps, mais il n'est pas enregistré. R
 | ProtectGo n'apparaît pas dans le centre de contrôle | Ouvre l'app une fois, puis rouvre **Modifier les commandes**. |
 | Le partage de fichiers ou d'écran ne marche plus | C'est l'effet du blocage. Désactive ProtectGo sur un réseau de confiance. |
 | `build.sh` échoue dès le début | Vérifie que le certificat « Apple Development » existe dans Xcode. |
+| Un message dit que `xcodebuild` demande Xcode | Lance `sudo xcode-select -s /Applications/Xcode.app`, puis recommence. |
 | L'ancienne version est toujours là après une mise à jour | Quitte ProtectGo avec ⌘Q, puis rouvre-le. |
 | La page de connexion du wifi ne s'ouvre pas | Coupe le VPN le temps de la valider, puis reconnecte-le aussitôt. |
 | Le message dit que ton VPN ne s'est pas ouvert | Lance-le toi-même : le pare-feu reste actif. Si l'app est introuvable, choisis-la à nouveau avec l'engrenage. |
@@ -189,6 +204,8 @@ Si tu as supprimé l'app sans la désactiver, lève le blocage dans Réglages Sy
 ```
 
 Cette commande compile et lance les tests, sans installer l'app.
+
+`release.sh` prépare la future version à télécharger. Il demande un compte Apple Developer payant et n'a pas encore été essayé jusqu'au bout.
 
 | Dossier | Contenu |
 |---|---|

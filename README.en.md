@@ -29,15 +29,23 @@ macOS asks for your password when the firewall has to change. ProtectGo never se
 
 ## Install
 
-You need:
+For now, you build the app on your Mac from the code. It is free: **an ordinary Apple account is enough, with no developer subscription.**
 
-- macOS 26 or later;
-- Xcode 26 or later;
-- an "Apple Development" certificate: in Xcode, add your (free) Apple account in Settings › Accounts, then open Manage Certificates.
+You need macOS 26 or later. A VPN app and Docker Desktop are optional.
 
-A VPN app and Docker Desktop are optional.
+### 1. Set up Xcode
 
-Get the project, then run the script:
+Only once:
+
+1. Install [Xcode](https://apps.apple.com/app/xcode/id497799835) 26 or later from the App Store, then open it once. It is a large download.
+2. In Xcode, open **Settings › Accounts** and add your Apple account.
+3. Click **Manage Certificates**, then **+** and **Apple Development**.
+
+This certificate signs the app, so that macOS knows it comes from you.
+
+### 2. Build and install the app
+
+In the Terminal:
 
 ```bash
 git clone https://github.com/22niko-spw/protectgo.git
@@ -45,7 +53,13 @@ cd protectgo
 ./build.sh
 ```
 
-The script builds the app, runs its tests and installs it in `~/Applications`. Then open ProtectGo once and choose your VPN.
+The script builds the app, runs its tests and installs it in `~/Applications`. Then open ProtectGo and choose your VPN.
+
+To update, quit ProtectGo, then run `git pull` and `./build.sh` in the same folder.
+
+### What about without Xcode?
+
+A ready-to-download version, checked by Apple, is planned. It will be offered here, not on the App Store, where Apple forbids apps from asking for the administrator rights needed to change the firewall.
 
 ### Add the toggle
 
@@ -165,6 +179,7 @@ The report shows project and app names, but it is not stored. Read it again befo
 | ProtectGo is missing from Control Center | Open the app once, then reopen **Edit Controls**. |
 | File or screen sharing no longer works | Blocking causes this. Turn ProtectGo off on a trusted network. |
 | `build.sh` fails right away | Check that the "Apple Development" certificate exists in Xcode. |
+| A message says `xcodebuild` requires Xcode | Run `sudo xcode-select -s /Applications/Xcode.app`, then try again. |
 | The old version is still there after an update | Quit ProtectGo with ⌘Q, then reopen it. |
 | The Wi-Fi login page does not open | Turn the VPN off while you complete it, then reconnect it right away. |
 | The message says your VPN did not open | Open it yourself: the firewall stays on. If the app cannot be found, choose it again with the gear. |
@@ -191,6 +206,8 @@ If you deleted the app without turning it off, lift the blocking in System Setti
 ```
 
 This builds the app and runs the tests without installing.
+
+`release.sh` prepares the future download. It needs a paid Apple Developer account and has not been tried end to end yet.
 
 | Folder | Contents |
 |---|---|
