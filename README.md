@@ -289,7 +289,7 @@ Cette commande compile et lance les tests, sans installer l'app.
 | `Control/` | L'interrupteur du centre de contrôle, isolé par macOS (sandbox) |
 | `Shared/` | Le code commun aux deux |
 | `Config/` | Les réglages et les droits de l'interrupteur |
-| `docs/` | Le logo et les captures d'écran |
+| `docs/` | La landing page, le logo et les captures d'écran |
 
 ## Licence
 

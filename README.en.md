@@ -289,7 +289,7 @@ This builds the app and runs the tests without installing.
 | `Control/` | The Control Center toggle, sandboxed by macOS |
 | `Shared/` | Code used by both |
 | `Config/` | The toggle's settings and entitlements |
-| `docs/` | The logo and the screenshots |
+| `docs/` | The landing page, the logo and the screenshots |
 
 ## License
 
