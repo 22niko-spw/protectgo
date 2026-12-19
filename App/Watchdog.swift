@@ -23,7 +23,7 @@ enum Watchdog {
 
     private static func withdraw(_ pid: pid_t) {
         // After a quick relaunch, the new instance is the one that knows.
-        let relaunched = NSRunningApplication.runningApplications(withBundleIdentifier: "com.niko.modevoyage")
+        let relaunched = NSRunningApplication.runningApplications(withBundleIdentifier: "com.niko.protectgo")
             .contains { $0.processIdentifier != pid && $0.processIdentifier != getpid() && !$0.isTerminated }
         guard !relaunched, SharedState.read() == .protected else { exit(0) }
         try? SharedState.write(.unverified)

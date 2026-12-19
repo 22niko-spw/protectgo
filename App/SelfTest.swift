@@ -160,7 +160,7 @@ enum SelfTest {
             var prompts: [String] = [], commands: [String] = []
             var vpn = true, stops = 0
         }
-        let suite = "com.niko.modevoyage.selftest"
+        let suite = "com.niko.protectgo.selftest"
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
         defer { defaults.removePersistentDomain(forName: suite) }

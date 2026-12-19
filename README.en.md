@@ -119,5 +119,3 @@ This builds the app and runs the tests without installing.
 | `Shared/` | Code used by both |
 | `Config/` | The toggle's settings and entitlements |
 | `docs/` | The logo |
-
-The app was first called "Mode voyage". Its internal identifiers (`com.niko.modevoyage`) keep that name, to preserve the settings and the toggle already placed.

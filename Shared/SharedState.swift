@@ -16,9 +16,7 @@ enum Protection: String {
 
 /// State published by the app (not sandboxed) and read by the Control Center extension (sandboxed).
 enum SharedState {
-    // The identifiers keep the app's first name, "Mode voyage": changing them would lose the saved
-    // firewall settings and the toggle already placed in Control Center.
-    static let controlKind = "com.niko.modevoyage.control"
+    static let controlKind = "com.niko.protectgo.control"
 
     /// The real home folder: NSHomeDirectory() points to the container in a sandboxed process.
     static var realHome: URL {
@@ -29,7 +27,7 @@ enum SharedState {
     }
 
     private static var file: URL {
-        realHome.appendingPathComponent("Library/Application Support/ModeVoyage/state")
+        realHome.appendingPathComponent("Library/Application Support/ProtectGo/state")
     }
 
     static func read() -> Protection {

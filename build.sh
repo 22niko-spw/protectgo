@@ -20,13 +20,8 @@ done
 [ "${1:-}" = "--no-install" ] && exit 0
 mkdir -p ~/Applications
 rm -rf ~/Applications/ProtectGo.app
-# The app was first called ModeVoyage: two copies sharing one identifier would confuse macOS.
-if [ -d ~/Applications/ModeVoyage.app ]; then
-  mv ~/Applications/ModeVoyage.app ~/.Trash/"ModeVoyage $(date +%Y-%m-%d-%H%M%S).app"
-  echo "Moved the old ModeVoyage.app to the Trash."
-fi
 ditto "$app" ~/Applications/ProtectGo.app
 echo "Installed: ~/Applications/ProtectGo.app"
-if pgrep -x 'ProtectGo|ModeVoyage' > /dev/null; then
+if pgrep -x ProtectGo > /dev/null; then
   echo "The previous version is still running: quit and reopen ProtectGo."
 fi
