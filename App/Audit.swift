@@ -47,9 +47,11 @@ enum Audit {
                  app: VPNApp().selected.flatMap { VPNApp.looksLikeVPN($0) ? VPNApp.name($0) : nil })
     }
 
+    static let offline = "Pas de connexion internet"
+
     static func vpnCheck(ipv4: String, ipv6: String, table: String, app: String? = nil) -> Check {
         func interface(_ route: String) -> Substring? { route.firstMatch(of: /interface: (\S+)/)?.1 }
-        guard let v4 = interface(ipv4) else { return Check(.warning, "VPN", "Pas de connexion internet") }
+        guard let v4 = interface(ipv4) else { return Check(.warning, "VPN", offline) }
         guard Routes.isTunnel(v4) else { return Check(.warning, "VPN", "Non connecté : " + (app.map { "connecte-toi dans \($0)" } ?? "connecte ton VPN")) }
         if let v6 = interface(ipv6), !Routes.isTunnel(v6), v6 != "lo0" {
             return Check(.warning, "VPN", "Connecté, mais le trafic IPv6 passe à côté")

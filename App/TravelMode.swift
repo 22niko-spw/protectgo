@@ -1,4 +1,5 @@
 import AppKit
+import Network
 import WidgetKit
 
 /// "Active" always means that the firewall really blocks incoming connections, whoever changed it.
@@ -16,6 +17,17 @@ final class TravelMode: ObservableObject {
         var writeState: (Protection) throws -> Void = SharedState.write
         var reloadControl: () -> Void = { ControlCenter.shared.reloadControls(ofKind: SharedState.controlKind) }
         var showWindow: @MainActor () -> Void = { (NSApp.delegate as? AppDelegate)?.showWindow() }
+        var expectsVPN: () -> Bool = { VPNApp().selected != nil }
+        var authorizeAlerts: () async -> Bool = { await Notifier.shared.authorize() }
+        var showAlert: (_ title: String, _ body: String) -> Void = { Notifier.shared.show(title: $0, body: $1) }
+        var clearAlert: () -> Void = { Notifier.shared.clear() }
+        var now: () -> Date = Date.init
+        var after: @MainActor (_ seconds: TimeInterval, _ action: @escaping @MainActor () async -> Void) -> Void = { seconds, action in
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(seconds))
+                await action()
+            }
+        }
         var defaults = UserDefaults.standard
     }
 
@@ -26,11 +38,17 @@ final class TravelMode: ObservableObject {
     @Published private(set) var message: String?
     @Published private(set) var checks: [Check] = []
     @Published private(set) var reportDate: Date?
+    /// macOS refuses the notifications: the window must say so, or their silence would look reassuring.
+    @Published private(set) var alertsRefused = false
 
     private let system: System
     private var timer: Timer?
     private var changing = false
     private var readable = false
+    private var vpnAlert = VPNAlert()
+    private var rechecking = false
+    private let network = NWPathMonitor()
+    private var networkChange: Task<Void, Never>?
     /// Keeps macOS from slowing the 10 s check down while the window is closed.
     private var activity: NSObjectProtocol?
 
@@ -40,7 +58,19 @@ final class TravelMode: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { _ in
             Task { @MainActor in await TravelMode.shared.poll() }
         }
+        // A VPN that drops changes the network path: no need to wait for the timer.
+        network.pathUpdateHandler = { _ in Task { @MainActor in TravelMode.shared.networkChanged() } }
+        network.start(queue: .global(qos: .utility))
         Task { await refresh() }
+    }
+
+    /// One change comes as a burst of events: only the last one is worth a check.
+    private func networkChanged() {
+        networkChange?.cancel()
+        networkChange = Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            if !Task.isCancelled { await poll() }
+        }
     }
 
     func set(_ on: Bool) async {
@@ -73,6 +103,7 @@ final class TravelMode: ObservableObject {
 
         var supabase: Check?
         if on {
+            authorizeAlerts()
             busy = "Arrêt des Supabase locaux…"
             supabase = await background(system.stopSupabase)
             await openVPN()
@@ -89,6 +120,7 @@ final class TravelMode: ObservableObject {
         busy = "Bilan en cours…"
         message = nil
         await poll()
+        recheckAlerts()
         await report(nil, unlessChanging: true)
         // A change that started meanwhile owns the display from now on.
         if !changing { busy = nil }
@@ -115,6 +147,20 @@ final class TravelMode: ObservableObject {
         for check in fresh {
             if let index = checks.firstIndex(where: { $0.title == check.title }) { checks[index] = check }
         }
+        if let vpn = fresh.first(where: { $0.title == "VPN" }) {
+            switch vpnAlert.update(vpn, active: active, expected: system.expectsVPN(), now: system.now()) {
+            case .none: break
+            case .notify(let title): system.showAlert(title, vpn.detail)
+            case .clear: system.clearAlert()
+            }
+            if vpnAlert.needsRecheck, !rechecking {
+                rechecking = true
+                system.after(VPNAlert.timeToRecover + 0.5) { [weak self] in
+                    self?.rechecking = false
+                    await self?.poll()
+                }
+            }
+        }
         // Settings saved before an activation that is over must not be restored later. One failed read proves nothing.
         if let state, !state.blocksAll { forgetSaved() }
         if active, activity == nil {
@@ -126,9 +172,19 @@ final class TravelMode: ObservableObject {
         publish(reload: before != active || changing)
     }
 
+    /// The permission can change in System Settings at any time.
+    func recheckAlerts() { if active { authorizeAlerts() } }
+
+    /// Not awaited: macOS may be waiting for the user's answer, and protection must not wait for it.
+    private func authorizeAlerts() {
+        let authorize = system.authorizeAlerts
+        Task { alertsRefused = !(await authorize()) }
+    }
+
     /// Once the app has quit nobody watches the firewall, so the control must stop claiming protection.
     func willQuit() {
         guard active else { return }
+        system.clearAlert()
         try? system.writeState(.unverified)
         system.reloadControl()
     }

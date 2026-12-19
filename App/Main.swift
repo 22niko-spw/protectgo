@@ -35,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.submenu = submenu
         menu.addItem(item)
         NSApp.mainMenu = menu
+        Notifier.shared.start()
         showWindow()
         Watchdog.start()
         TravelMode.shared.start()
