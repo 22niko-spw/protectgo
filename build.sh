@@ -16,6 +16,11 @@ for bundle in "$app" "$app"/Contents/PlugIns/*.appex; do
     exit 1
   fi
 done
+# Debugging information would reveal where the app was built.
+if grep -rqF "$HOME/" "$app"; then
+  echo "Refusing an app that contains a path of this Mac." >&2
+  exit 1
+fi
 "$app/Contents/MacOS/ProtectGo" --self-test
 [ "${1:-}" = "--no-install" ] && exit 0
 mkdir -p ~/Applications

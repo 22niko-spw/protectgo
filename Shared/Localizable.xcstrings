@@ -1,0 +1,27 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Active" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Active" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Actif" } }
+      }
+    },
+    "Blocks incoming connections on public Wi-Fi." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Blocks incoming connections on public Wi-Fi." } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Bloque les connexions entrantes sur un wifi public." } }
+      }
+    },
+    "Turn ProtectGo on or off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Turn ProtectGo on or off" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Activer ou désactiver ProtectGo" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

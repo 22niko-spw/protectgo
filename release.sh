@@ -20,6 +20,11 @@ xcodebuild -project ProtectGo.xcodeproj -target ProtectGo -configuration Release
   CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO OTHER_CODE_SIGN_FLAGS=--timestamp SYMROOT="$out" OBJROOT="$out/obj" build
 app="$out/Release/ProtectGo.app"
 codesign --verify --deep --strict "$app"
+# Debugging information would reveal where the app was built.
+if grep -rqF "$HOME/" "$app"; then
+  echo "Refusing an app that contains a path of this Mac." >&2
+  exit 1
+fi
 "$app/Contents/MacOS/ProtectGo" --self-test
 
 ditto -c -k --keepParent "$app" "$out/upload.zip"

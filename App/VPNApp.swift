@@ -58,20 +58,20 @@ struct VPNApp {
     /// Opens the chosen app, and returns what to tell the user when that fails.
     @MainActor func open() async -> String? {
         guard let path, !path.isEmpty else { return nil }
-        guard let app = selected else { return "L'app de ton VPN est introuvable : choisis-la avec l'engrenage." }
+        guard let app = selected else { return tr("L'app de ton VPN est introuvable : choisis-la avec l'engrenage.", "Your VPN app cannot be found: choose it with the gear.") }
         do {
             try await launch(app)
             return nil
         } catch {
-            return "\(Self.name(app)) ne s'est pas ouvert : lance-le toi-même."
+            return tr("\(Self.name(app)) ne s'est pas ouvert : lance-le toi-même.", "\(Self.name(app)) did not open: open it yourself.")
         }
     }
 
     /// nil when the panel is cancelled.
     @MainActor static func pick() -> URL? {
         let panel = NSOpenPanel()
-        panel.message = "Choisis l'app de ton VPN."
-        panel.prompt = "Choisir"
+        panel.message = tr("Choisis l'app de ton VPN.", "Choose your VPN app.")
+        panel.prompt = tr("Choisir", "Choose")
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
         panel.allowedContentTypes = [.application]
         return panel.runModal() == .OK ? panel.url : nil

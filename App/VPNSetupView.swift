@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Shown on first launch, then from the gear button.
 struct VPNSetupView: View {
-    /// What is selected on screen. Nothing is saved before "Continuer" or "Enregistrer".
+    /// What is selected on screen. Nothing is saved before "Continue" or "Save".
     enum Choice: Equatable { case undecided, none, app(URL) }
 
     @State var choice: Choice
@@ -22,23 +22,23 @@ struct VPNSetupView: View {
                     .font(.system(size: 44)).foregroundStyle(.secondary).accessibilityHidden(true)
             }
             VStack(spacing: 6) {
-                Text(firstTime ? "Quel VPN utilises-tu ?" : "Réglages").font(.title2.bold())
-                Text(firstTime ? "ProtectGo l'ouvrira à chaque activation. Tu pourras en changer avec l'engrenage."
-                     : "Les changements s'appliquent sans redémarrer.")
+                Text(firstTime ? tr("Quel VPN utilises-tu ?", "Which VPN do you use?") : tr("Réglages", "Settings")).font(.title2.bold())
+                Text(firstTime ? tr("ProtectGo l'ouvrira à chaque activation. Tu pourras en changer avec l'engrenage.", "ProtectGo will open it on every activation. You can change it with the gear.")
+                     : tr("Les changements s'appliquent sans redémarrer.", "Changes apply without restarting."))
                     .foregroundStyle(.secondary)
             }
             VStack(spacing: 10) {
                 appRow
                 if case .app(let url) = choice, !VPNApp.looksLikeVPN(url) {
-                    Label("\(VPNApp.name(url)) ne ressemble pas à un VPN. Vérifie ton choix.", systemImage: "exclamationmark.triangle.fill")
+                    Label(tr("\(VPNApp.name(url)) ne ressemble pas à un VPN. Vérifie ton choix.", "\(VPNApp.name(url)) does not look like a VPN. Check your choice."), systemImage: "exclamationmark.triangle.fill")
                         .font(.callout).foregroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Toggle("Je n'utilise pas de VPN", isOn: Binding(
+                Toggle(tr("Je n'utilise pas de VPN", "I do not use a VPN"), isOn: Binding(
                     get: { choice == .none },
                     set: { choice = $0 ? .none : .undecided }))
                 if choice == .none {
-                    Text("Le pare-feu te protégera quand même, mais ton trafic passera directement par le réseau wifi.")
+                    Text(tr("Le pare-feu te protégera quand même, mais ton trafic passera directement par le réseau wifi.", "The firewall will still protect you, but your traffic will go straight through the Wi-Fi network."))
                         .font(.callout).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -51,10 +51,10 @@ struct VPNSetupView: View {
             .frame(width: 340)
             Spacer()
             HStack {
-                if !firstTime { Button("Annuler", action: cancel).keyboardShortcut(.cancelAction) }
+                if !firstTime { Button(tr("Annuler", "Cancel"), action: cancel).keyboardShortcut(.cancelAction) }
                 if let status { Text(status).font(.caption).foregroundStyle(.secondary) }
                 Spacer()
-                Button(firstTime ? "Continuer" : "Enregistrer") {
+                Button(firstTime ? tr("Continuer", "Continue") : tr("Enregistrer", "Save")) {
                     if case .app(let url) = choice { save(url, folder) } else { save(nil, folder) }
                 }
                 .keyboardShortcut(.defaultAction)
@@ -73,15 +73,15 @@ struct VPNSetupView: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(VPNApp.name(url)).fontWeight(.semibold).lineLimit(1)
-                    if !firstTime { Text("Ton VPN").font(.callout).foregroundStyle(.secondary) }
+                    if !firstTime { Text(tr("Ton VPN", "Your VPN")).font(.callout).foregroundStyle(.secondary) }
                 }
                 Spacer()
-                Button("Changer…", action: pick)
+                Button(tr("Changer…", "Change…"), action: pick)
             }
             .padding(10)
             .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
         } else {
-            Button(firstTime ? "Choisir une app…" : "Choisir une app VPN…", action: pick).controlSize(.large)
+            Button(firstTime ? tr("Choisir une app…", "Choose an App…") : tr("Choisir une app VPN…", "Choose a VPN App…"), action: pick).controlSize(.large)
         }
     }
 

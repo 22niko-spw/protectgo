@@ -11,12 +11,12 @@ struct TravelModeControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: SharedState.controlKind, provider: Provider()) { state in
             ControlWidgetToggle("ProtectGo", isOn: state == .protected, action: SetTravelModeIntent()) { isOn in
-                Label(isOn ? "Entrées bloquées" : state == .unverified ? "Non vérifié" : "Désactivé",
+                Label(isOn ? tr("Entrées bloquées", "Incoming blocked") : state == .unverified ? tr("Non vérifié", "Unverified") : tr("Désactivé", "Off"),
                       systemImage: isOn ? "lock.shield.fill" : "shield.slash")
             }
         }
         .displayName("ProtectGo")
-        .description("Bloque les connexions entrantes sur un wifi public.")
+        .description("Blocks incoming connections on public Wi-Fi.")
     }
 
     struct Provider: ControlValueProvider {

@@ -3,12 +3,12 @@ import Foundation
 /// macOS services run as root: lsof does not show them, and macOS hides netstat's socket list from third-party apps.
 /// So the app tries to connect to their usual TCP ports on the Mac's own network addresses.
 enum SystemServices {
-    static let known: [(port: UInt16, name: String)] = [
-        (21, "FTP"), (22, "Connexion à distance SSH"), (23, "Telnet"), (80, "Serveur web"), (88, "Kerberos"),
-        (139, "Partage de fichiers NetBIOS"), (443, "Serveur web HTTPS"), (445, "Partage de fichiers"),
-        (548, "Partage de fichiers AFP"), (631, "Partage d'imprimante"), (2049, "NFS"), (3031, "Événements Apple distants"),
-        (3283, "Gestion à distance"), (5900, "Partage d'écran"), (5988, "Gestion à distance WBEM"), (8021, "FTP relais"),
-    ]
+    static var known: [(port: UInt16, name: String)] { [
+        (21, "FTP"), (22, tr("Connexion à distance SSH", "SSH remote login")), (23, "Telnet"), (80, tr("Serveur web", "Web server")), (88, "Kerberos"),
+        (139, tr("Partage de fichiers NetBIOS", "NetBIOS file sharing")), (443, tr("Serveur web HTTPS", "HTTPS web server")), (445, tr("Partage de fichiers", "File sharing")),
+        (548, tr("Partage de fichiers AFP", "AFP file sharing")), (631, tr("Partage d'imprimante", "Printer sharing")), (2049, "NFS"), (3031, tr("Événements Apple distants", "Remote Apple events")),
+        (3283, tr("Gestion à distance", "Remote management")), (5900, tr("Partage d'écran", "Screen sharing")), (5988, tr("Gestion à distance WBEM", "WBEM remote management")), (8021, tr("FTP relais", "FTP proxy")),
+    ] }
 
     /// IPv4 addresses that other devices can reach: neither loopback nor the VPN tunnel.
     static func networkAddresses() -> [String]? {

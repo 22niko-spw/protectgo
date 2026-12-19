@@ -35,8 +35,8 @@ enum Firewall {
     /// Says what the password is for, so that turning the firewall off is never a surprise.
     static func restorePrompt(_ previous: State?) -> String {
         previous?.level == 0
-            ? "ProtectGo va éteindre complètement le pare-feu, comme avant son activation."
-            : "ProtectGo va lever le blocage total. Le pare-feu restera activé."
+            ? tr("ProtectGo va éteindre complètement le pare-feu, comme avant son activation.", "ProtectGo will turn the firewall off completely, as it was before.")
+            : tr("ProtectGo va lever le blocage total. Le pare-feu restera activé.", "ProtectGo will stop blocking everything. The firewall will stay on.")
     }
 
     private static func command(_ flags: [String]) -> String {
@@ -53,6 +53,6 @@ enum Firewall {
         NSAppleScript(source: source)?.executeAndReturnError(&error)
         guard let error else { return .done }
         if error[NSAppleScript.errorNumber] as? Int == -128 { return .cancelled }
-        return .failed(error[NSAppleScript.errorMessage] as? String ?? "Erreur inconnue")
+        return .failed(error[NSAppleScript.errorMessage] as? String ?? tr("Erreur inconnue", "Unknown error"))
     }
 }

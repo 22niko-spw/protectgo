@@ -10,7 +10,11 @@ struct ContentView: View {
         }
         .frame(minWidth: 480, minHeight: 460)
         .onChange(of: choosingVPN) { mode.recheckAlerts() }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in mode.recheckAlerts() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            mode.recheckAlerts()
+            // Back from System Settings, where the problem may have been solved.
+            if mode.checks.contains(where: { $0.settings != nil }) { Task { await mode.refresh() } }
+        }
     }
 
     private var setup: some View {
@@ -40,22 +44,22 @@ struct ContentView: View {
                     .frame(width: 44)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(mode.active ? "ProtectGo activé" : "ProtectGo désactivé").font(.title2.bold())
+                    Text(mode.active ? tr("ProtectGo activé", "ProtectGo is on") : tr("ProtectGo désactivé", "ProtectGo is off")).font(.title2.bold())
                     Text(mode.busy ?? mode.message ?? (mode.active
-                        ? "Les connexions entrantes non essentielles sont bloquées."
-                        : "À activer avant de rejoindre un wifi public."))
+                        ? tr("Les connexions entrantes non essentielles sont bloquées.", "Non-essential incoming connections are blocked.")
+                        : tr("À activer avant de rejoindre un wifi public.", "Turn it on before joining a public Wi-Fi network.")))
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
                 if mode.busy != nil { ProgressView().controlSize(.small) }
                 Button { choosingVPN = true } label: { Image(systemName: "gearshape").font(.title3) }
                     .buttonStyle(.borderless)
-                    .help("Réglages")
-                    .accessibilityLabel("Réglages")
+                    .help(tr("Réglages", "Settings"))
+                    .accessibilityLabel(tr("Réglages", "Settings"))
                     .disabled(mode.busy != nil)
             }
             if mode.active, mode.alertsRefused {
-                Text("Alertes VPN bloquées : autorise-les avec l'engrenage.")
+                Text(tr("Alertes VPN bloquées : autorise-les avec l'engrenage.", "VPN alerts are blocked: allow them with the gear."))
                     .font(.callout).foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -67,13 +71,13 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack {
-                Button("Actualiser") { Task { await mode.refresh() } }
-                if let date = mode.reportDate {
-                    Text("Bilan complet à \(date.formatted(date: .omitted, time: .shortened)). Pare-feu, VPN et ports suivis en continu.")
+                Button(tr("Actualiser", "Refresh")) { Task { await mode.refresh() } }
+                if let time = mode.reportDate?.formatted(date: .omitted, time: .shortened) {
+                    Text(tr("Bilan complet à \(time). Pare-feu, VPN, wifi et ports suivis en continu.", "Full report at \(time). Firewall, VPN, Wi-Fi and ports are watched."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button(mode.active ? "Désactiver" : "Activer") { Task { await mode.set(!mode.active) } }
+                Button(mode.active ? tr("Désactiver", "Turn Off") : tr("Activer", "Turn On")) { Task { await mode.set(!mode.active) } }
                     .keyboardShortcut(.defaultAction)
             }
             .disabled(mode.busy != nil)
@@ -84,14 +88,22 @@ struct ContentView: View {
     private func row(_ check: Check) -> some View {
         HStack(alignment: .top, spacing: 10) {
             switch check.level {
-            case .ok: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel("Bon")
-            case .warning: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).accessibilityLabel("À vérifier")
-            case .danger: Image(systemName: "xmark.octagon.fill").foregroundStyle(.red).accessibilityLabel("À corriger")
+            case .ok: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel(tr("Bon", "Good"))
+            case .warning: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).accessibilityLabel(tr("À vérifier", "To check"))
+            case .danger: Image(systemName: "xmark.octagon.fill").foregroundStyle(.red).accessibilityLabel(tr("À corriger", "To fix"))
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(check.title).fontWeight(.semibold)
                 Text(check.detail).foregroundStyle(.secondary).textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
+                if let fix = check.fix {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(fix).fixedSize(horizontal: false, vertical: true)
+                        if let settings = check.settings {
+                            Button(tr("Ouvrir le réglage", "Open Setting")) { NSWorkspace.shared.open(settings.url) }.controlSize(.small)
+                        }
+                    }
+                }
             }
         }
     }

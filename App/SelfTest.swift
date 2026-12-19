@@ -3,6 +3,8 @@ import Foundation
 enum SelfTest {
     @MainActor static func runAll() async {
         var failures = 0
+        // The tests below read French texts, whatever the language of this Mac.
+        Language.current = .french
         func expect(_ condition: Bool, _ name: String) {
             print("\(condition ? "ok  " : "FAIL") \(name)")
             if !condition { failures += 1 }
@@ -53,9 +55,12 @@ enum SelfTest {
         hostileRepository(expect)
         hiddenWork(expect)
         supabase(expect)
+        fixes(expect)
+        wifi(expect)
         projectsFolder(expect)
         vpnAlert(expect)
         await travelMode(expect)
+        english(expect)
         exit(failures == 0 ? 0 : 1)
     }
     /// A repository whose config tries to run a program must not succeed, yet its changes must still be reported.
@@ -130,6 +135,37 @@ enum SelfTest {
         git("update-index", "--no-assume-unchanged", "file"); git("config", "status.showUntrackedFiles", "no")
         try? "new".write(toFile: repo + "/new", atomically: true, encoding: .utf8)
         expect(Audit.backupIssue(repo) == "1 non commité", "reports untracked files even when git is told to hide them")
+    }
+
+    private static func wifi(_ expect: (Bool, String) -> Void) {
+        expect(WiFi.protection(.none) == .open && WiFi.protection(.oweTransition) == .open, "recognizes an open network")
+        expect(WiFi.protection(.WEP) == .weak && WiFi.protection(.wpa2Personal) == .encrypted, "recognizes weak and strong encryption")
+        expect(WiFi.protection(.unknown) == .unknown && WiFi.check(.unknown, vpn: true).level == .warning, "an unreadable network is never reported as safe")
+        expect(WiFi.check(.open, vpn: false).level == .warning && WiFi.check(.open, vpn: false).fix != nil, "an open network without a VPN is a warning")
+        expect(WiFi.check(.open, vpn: true).level == .ok, "a working VPN covers an open network")
+        expect(WiFi.read() != .unknown, "the real Wi-Fi check works from this app")
+    }
+
+    /// Last: the language stays English afterwards.
+    private static func english(_ expect: (Bool, String) -> Void) {
+        expect(Language.preferred(["fr-FR", "en-US"]) == .french && Language.preferred(["en-GB", "fr-FR"]) == .english, "follows the language of macOS")
+        expect(Language.preferred(["de-DE", "fr-FR"]) == .french && Language.preferred(["de-DE"]) == .english, "falls back to a language the user knows, then to English")
+        Language.current = .english
+        let checks = Audit.live(.init(level: 0, stealth: false)) + [Audit.lockCheck(""), Audit.backups(root: URL(fileURLWithPath: "/nonexistent"))]
+        let text = checks.flatMap { [$0.title, $0.detail, $0.fix ?? ""] }.joined(separator: " ")
+        expect(text.contains("Firewall") && text.contains("Click Turn On") && !text.contains(where: { "éèàùçêÉ".contains($0) }), "the report is in English on an English Mac")
+        var alert = VPNAlert()
+        let offline = Audit.vpnCheck(ipv4: "", ipv6: "", table: "")
+        expect((0...9).allSatisfy { (step: Int) in alert.update(offline, active: true, expected: true, now: Date(timeIntervalSince1970: Double(step) * 100)) == .none }, "a lost Wi-Fi network sends no alert in English either")
+    }
+
+    private static func fixes(_ expect: (Bool, String) -> Void) {
+        let slow = Audit.lockCheck("screenLock delay is 300 seconds"), fast = Audit.lockCheck("screenLock delay is immediate")
+        expect(slow.fix != nil && slow.settings == .lockScreen, "a slow lock says where to change it")
+        expect(fast.fix == nil && fast.settings == nil, "a good result suggests nothing")
+        let off = Audit.firewallCheck(.init(level: 0, stealth: false)), on = Audit.firewallCheck(.init(level: 2, stealth: true))
+        expect(off.fix?.contains("Activer") == true && on.fix == nil, "a firewall that is off says how to turn it on")
+        expect(Check.Settings.fileVault.url.absoluteString == "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?FileVault", "opens the FileVault page")
     }
 
     private static func projectsFolder(_ expect: (Bool, String) -> Void) {
@@ -317,7 +353,8 @@ enum SelfTest {
         expect(mac.firewall?.level == 1, "an outdated setting never turns the firewall off")
 
         mac = Mac(); mode = make(mac)
-        async let startup: Void = mode.refresh()
+        let starting = mode
+        async let startup: Void = starting.refresh()
         await mode.set(true)
         await startup
         expect(mode.active && mode.busy == nil, "a click during the startup report is kept")

@@ -8,7 +8,10 @@ enum Main {
     @MainActor static func main() {
         // Read-only modes, to check the app without changing the Mac.
         if CommandLine.arguments.contains("--audit") {
-            for check in Audit.all() { print("[\(check.level)] \(check.title): \(check.detail)") }
+            for check in Audit.all() {
+                print("[\(check.level)] \(check.title): \(check.detail)")
+                if let fix = check.fix { print("    → \(fix)") }
+            }
             return
         }
         if CommandLine.arguments.contains("--self-test") {
@@ -30,8 +33,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let menu = NSMenu(), item = NSMenuItem(), submenu = NSMenu()
-        submenu.addItem(withTitle: "Fermer la fenêtre", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
-        submenu.addItem(withTitle: "Quitter ProtectGo", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        submenu.addItem(withTitle: tr("Fermer la fenêtre", "Close Window"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        submenu.addItem(withTitle: tr("Quitter ProtectGo", "Quit ProtectGo"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.submenu = submenu
         menu.addItem(item)
         NSApp.mainMenu = menu

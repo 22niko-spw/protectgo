@@ -29,10 +29,11 @@ struct Supabase {
 
     private func describe(_ status: Status) -> Check {
         switch status {
-        case .engineStopped: return Check(.ok, "Supabase", "Docker est arrêté")
-        case .unknown: return Check(.warning, "Supabase", "Impossible à vérifier : Docker ne répond pas")
-        case .running(let projects) where projects.isEmpty: return Check(.ok, "Supabase", "Aucun Supabase local en cours")
-        case .running(let projects): return Check(.warning, "Supabase", "En cours : \(projects.joined(separator: ", "))")
+        case .engineStopped: return Check(.ok, "Supabase", tr("Docker est arrêté", "Docker is stopped"))
+        case .unknown: return Check(.warning, "Supabase", tr("Impossible à vérifier : Docker ne répond pas", "Cannot be checked: Docker does not answer"))
+        case .running(let projects) where projects.isEmpty: return Check(.ok, "Supabase", tr("Aucun Supabase local en cours", "No local Supabase is running"))
+        case .running(let projects): return Check(.warning, "Supabase", tr("En cours : ", "Running: ") + projects.joined(separator: ", "),
+                                                  fix: tr("Lance « supabase stop » dans le projet. Activer ProtectGo l'arrête aussi.", "Run “supabase stop” in the project. Turning ProtectGo on also stops it."))
         }
     }
 
@@ -47,7 +48,7 @@ struct Supabase {
         if listing.ok, !ids.isEmpty, docker(["stop"] + ids, 120).ok { _ = docker(["rm"] + ids, 60) }
         let after = status()
         return after == .running([])
-            ? Check(.ok, "Supabase", "Arrêtés, données conservées : \(projects.joined(separator: ", "))")
+            ? Check(.ok, "Supabase", tr("Arrêtés, données conservées : ", "Stopped, data kept: ") + projects.joined(separator: ", "))
             : describe(after)
     }
 }

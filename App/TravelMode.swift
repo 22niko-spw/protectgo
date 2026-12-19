@@ -78,7 +78,7 @@ final class TravelMode: ObservableObject {
         guard !changing else { return }
         changing = true
         system.showWindow()
-        busy = "Pare-feu : macOS attend ton mot de passe…"
+        busy = tr("Pare-feu : macOS attend ton accord…", "Firewall: macOS is waiting for your approval…")
         message = nil
         defer { busy = nil; changing = false }
 
@@ -87,28 +87,28 @@ final class TravelMode: ObservableObject {
             if on, let before { save(before) }
             let previous = savedState()
             let result = system.runAsAdmin(on ? Firewall.protectCommand : Firewall.restoreCommand(previous),
-                                           on ? "ProtectGo veut activer le pare-feu." : Firewall.restorePrompt(previous))
+                                           on ? tr("ProtectGo veut activer le pare-feu.", "ProtectGo wants to turn on the firewall.") : Firewall.restorePrompt(previous))
             switch result {
             case .done: break
-            case .cancelled: message = "Annulé : rien n'a été modifié."
-            case .failed(let reason): message = "Le pare-feu n'a pas pu être modifié : \(reason)"
+            case .cancelled: message = tr("Annulé : rien n'a été modifié.", "Cancelled: nothing was changed.")
+            case .failed(let reason): message = tr("Le pare-feu n'a pas pu être modifié : \(reason)", "The firewall could not be changed: \(reason)")
             }
         }
         // Always read again: the firewall may have changed since the last check.
         await poll()
         guard readable, active == on else {
-            message = message ?? (readable ? "macOS n'a pas appliqué le réglage du pare-feu." : "L'état du pare-feu est illisible.")
+            message = message ?? (readable ? tr("macOS n'a pas appliqué le réglage du pare-feu.", "macOS did not apply the firewall setting.") : tr("L'état du pare-feu est illisible.", "The state of the firewall is unreadable."))
             return
         }
 
         var supabase: Check?
         if on {
             authorizeAlerts()
-            busy = "Arrêt des Supabase locaux…"
+            busy = tr("Arrêt des Supabase locaux…", "Stopping local Supabase stacks…")
             supabase = await background(system.stopSupabase)
             await openVPN()
         }
-        busy = "Bilan en cours…"
+        busy = tr("Bilan en cours…", "Checking…")
         await report(supabase)
     }
 
@@ -117,7 +117,7 @@ final class TravelMode: ObservableObject {
 
     func refresh() async {
         guard busy == nil else { return }
-        busy = "Bilan en cours…"
+        busy = tr("Bilan en cours…", "Checking…")
         message = nil
         await poll()
         recheckAlerts()
@@ -164,7 +164,7 @@ final class TravelMode: ObservableObject {
         // Settings saved before an activation that is over must not be restored later. One failed read proves nothing.
         if let state, !state.blocksAll { forgetSaved() }
         if active, activity == nil {
-            activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Surveillance du pare-feu")
+            activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Watching the firewall")
         } else if !active, let current = activity {
             ProcessInfo.processInfo.endActivity(current)
             activity = nil
@@ -193,7 +193,7 @@ final class TravelMode: ObservableObject {
     private func publish(reload: Bool) {
         let before = system.readState()
         let state: Protection = !readable ? .unverified : active ? .protected : .off
-        do { try system.writeState(state) } catch { message = "État non transmis au centre de contrôle." }
+        do { try system.writeState(state) } catch { message = tr("État non transmis au centre de contrôle.", "The state was not sent to Control Center.") }
         if reload || before != state { system.reloadControl() }
     }
 

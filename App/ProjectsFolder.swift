@@ -21,8 +21,8 @@ struct ProjectsFolder {
     /// nil when the panel is cancelled.
     @MainActor static func pick(from current: URL) -> URL? {
         let panel = NSOpenPanel()
-        panel.message = "Choisis le dossier qui contient tes projets."
-        panel.prompt = "Choisir"
+        panel.message = tr("Choisis le dossier qui contient tes projets.", "Choose the folder that holds your projects.")
+        panel.prompt = tr("Choisir", "Choose")
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.directoryURL = current
@@ -38,13 +38,13 @@ struct ProjectsRow: View {
             Image(systemName: "folder.fill").font(.title3).frame(width: 32).foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Dossier de projets").fontWeight(.semibold)
+                Text(tr("Dossier de projets", "Projects folder")).fontWeight(.semibold)
                 Text(ProjectsFolder.display(folder)).font(.callout).foregroundStyle(.secondary)
                     .lineLimit(1).truncationMode(.middle).help(folder.path)
             }
             Spacer()
-            Button("Changer…") { if let url = ProjectsFolder.pick(from: folder) { folder = url } }
-                .accessibilityLabel("Changer de dossier de projets")
+            Button(tr("Changer…", "Change…")) { if let url = ProjectsFolder.pick(from: folder) { folder = url } }
+                .accessibilityLabel(tr("Changer de dossier de projets", "Change the projects folder"))
         }
         .padding(10)
         .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))

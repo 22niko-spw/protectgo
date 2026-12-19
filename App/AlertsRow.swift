@@ -19,15 +19,15 @@ struct AlertsRow: View {
                 .foregroundStyle(status == .refused ? .orange : .secondary)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Alertes VPN").fontWeight(.semibold)
+                Text(tr("Alertes VPN", "VPN alerts")).fontWeight(.semibold)
                 Text(detail).font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .multilineTextAlignment(.leading)
             Spacer()
             switch status {
-            case .undecided: Button("Autoriser") { Task { _ = await system.authorize(); status = await system.status() } }
-            case .refused, .allowed: Button("Réglages…", action: system.openSettings)
+            case .undecided: Button(tr("Autoriser", "Allow")) { Task { _ = await system.authorize(); status = await system.status() } }
+            case .refused, .allowed: Button(tr("Réglages…", "Settings…"), action: system.openSettings)
             case nil: EmptyView()
             }
         }
@@ -42,10 +42,10 @@ struct AlertsRow: View {
 
     private var detail: String {
         switch status {
-        case .allowed: "Autorisées"
-        case .refused: "Bloquées dans macOS"
-        case .undecided: "Pas encore autorisées"
-        case nil: "Vérification…"
+        case .allowed: tr("Autorisées", "Allowed")
+        case .refused: tr("Bloquées dans macOS", "Blocked in macOS")
+        case .undecided: tr("Pas encore autorisées", "Not allowed yet")
+        case nil: tr("Vérification…", "Checking…")
         }
     }
 }

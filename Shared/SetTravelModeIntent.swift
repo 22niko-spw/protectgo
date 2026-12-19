@@ -2,10 +2,10 @@ import AppIntents
 
 /// Runs in the app process (openAppWhenRun), because the sandboxed extension cannot change the firewall.
 struct SetTravelModeIntent: SetValueIntent {
-    static let title: LocalizedStringResource = "Activer ou désactiver ProtectGo"
+    static let title: LocalizedStringResource = "Turn ProtectGo on or off"
     static let openAppWhenRun = true
 
-    @Parameter(title: "Actif")
+    @Parameter(title: "Active")
     var value: Bool
 
     @MainActor

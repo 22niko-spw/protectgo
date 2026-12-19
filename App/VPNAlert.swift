@@ -37,8 +37,8 @@ struct VPNAlert {
         urgent = connected || bypassed
         guard !notified, now.timeIntervalSince(start) >= (urgent ? Self.timeToRecover : Self.timeToConnect) else { return .none }
         notified = true
-        return .notify(title: bypassed ? "Ce réseau contourne ton VPN"
-                            : connected ? "Ton VPN ne te protège plus" : "Ton VPN ne te protège pas encore")
+        return .notify(title: bypassed ? tr("Ce réseau contourne ton VPN", "This network bypasses your VPN")
+                            : connected ? tr("Ton VPN ne te protège plus", "Your VPN no longer protects you") : tr("Ton VPN ne te protège pas encore", "Your VPN does not protect you yet"))
     }
 
     private mutating func reset() -> Action {
