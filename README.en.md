@@ -162,6 +162,8 @@ It relies on the last exchange with the remote and does not replace a real backu
 | | 🟠 Docker exposes ports, filtered by the firewall | Quit Docker Desktop if you are not using it. |
 | | 🟠 Cannot be checked | Click **Refresh**. |
 | **Disk** | 🔴 FileVault not confirmed | Turn on FileVault in System Settings › Privacy & Security, and keep the recovery key safe. |
+| | 🔴 Being decrypted | Turn FileVault back on once decryption is finished. |
+| | 🟠 Encryption not finished yet | Keep the Mac plugged in until it is done, and restart it if macOS asks. |
 | **Lock** | 🟠 Password required 5 min after sleep | Choose "Immediately" in System Settings › Lock Screen. |
 | | 🟠 Password after sleep not confirmed | Check the same setting. |
 | **Backup** | 🟠 uncommitted, unpushed commit | Commit, then push the project listed. |
@@ -185,7 +187,7 @@ If you built the app yourself, replace `/Applications` with `~/Applications`.
 ## What ProtectGo does not protect
 
 - **Outgoing connections:** it does not protect against fake websites or malware that is already installed.
-- **The VPN:** it is opened and checked, but connecting it is up to you. DNS leaks are not detected, and one direct route to a single public address is accepted, since a VPN may need it.
+- **The VPN:** it is opened and checked, but connecting it is up to you. DNS leaks are not detected, and one direct route to a single public address is accepted, since a VPN may need it. In IPv6, the local network itself has a public address: a direct route to a block of that size (/64) is accepted too.
 - **Wi-Fi:** an encrypted network is not necessarily safe. A fake one can have the same name and password as the real one. The VPN is still useful.
 - **UDP ports:** they are not checked. Among system services, only those listed in `App/SystemServices.swift` are.
 - **Docker:** its ports are blocked by the firewall but stay orange. In a test made from the Mac itself, the very first connection went through while the firewall was registering Docker. Docker Desktop also restarts the containers that were running when it was last closed: quit it if you are not using it.

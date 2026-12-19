@@ -54,15 +54,16 @@ enum Audit {
     static func vpn() -> Check {
         // Ask for public addresses: a full-tunnel VPN can leave the default route untouched.
         vpnCheck(ipv4: run("/sbin/route", ["-n", "get", "1.1.1.1"]).output,
-                 ipv6: run("/sbin/route", ["-n", "get", "-inet6", "2606:4700:4700::1111"]).output,
+                 ipv6: run("/sbin/route", ["-n", "get", "-inet6", "2606:4700:4700::1111"], includeErrors: true).output,
                  table: run("/usr/sbin/netstat", ["-rn", "-f", "inet"]).output,
+                 table6: run("/usr/sbin/netstat", ["-rn", "-f", "inet6"]).output,
                  // Never "connect in Spotify": an app that does not look like a VPN is not named.
                  app: VPNApp().selected.flatMap { VPNApp.looksLikeVPN($0) ? VPNApp.name($0) : nil })
     }
 
     static var offline: String { tr("Pas de connexion internet", "No internet connection") }
 
-    static func vpnCheck(ipv4: String, ipv6: String, table: String, app: String? = nil) -> Check {
+    static func vpnCheck(ipv4: String, ipv6: String, table: String, table6: String, app: String? = nil) -> Check {
         func interface(_ route: String) -> Substring? { route.firstMatch(of: /interface: (\S+)/)?.1 }
         guard let v4 = interface(ipv4) else { return Check(.warning, "VPN", offline, fix: tr("Rejoins le wifi et valide sa page d'accueil.", "Join the Wi-Fi network and complete its login page.")) }
         guard Routes.isTunnel(v4) else { return Check(.warning, "VPN", tr("Non connecté : ", "Not connected: ") + (app.map { tr("connecte-toi dans \($0)", "connect in \($0)") } ?? tr("connecte ton VPN", "connect your VPN"))) }
@@ -70,9 +71,12 @@ enum Audit {
             return Check(.warning, "VPN", tr("Connecté, mais le trafic IPv6 passe à côté", "Connected, but IPv6 traffic goes around it"),
                          fix: tr("Active la protection IPv6 de ton VPN, ou change de réseau.", "Turn on your VPN's IPv6 protection, or change network."))
         }
-        guard let outside = Routes.outsideVPN(table) else {
+        // Only an explicit answer means that there is no IPv6: a failed command proves nothing.
+        let ipv6Known = interface(ipv6) != nil || ipv6.contains("not in table") || ipv6.contains("unreachable")
+        guard ipv6Known, let outside4 = Routes.outsideVPN(table), let outside6 = Routes.outsideVPN6(table6) else {
             return Check(.warning, "VPN", tr("Connecté, mais les routes sont impossibles à vérifier", "Connected, but the routes cannot be checked"), fix: tr("Reconnecte ton VPN.", "Reconnect your VPN."))
         }
+        let outside = outside4 + outside6
         if !outside.isEmpty {
             let list = outside.prefix(5).joined(separator: ", ")
             return Check(.danger, "VPN", tr("Ce réseau détourne du trafic hors du VPN : \(list). Change de réseau.", "This network diverts traffic out of the VPN: \(list). Change network."))
@@ -106,8 +110,17 @@ enum Audit {
             : Check(.ok, tr("Ports TCP", "TCP ports"), tr("Filtrés par le pare-feu : \(list)", "Filtered by the firewall: \(list)"))
     }
 
-    static func fileVault() -> Check {
-        run("/usr/bin/fdesetup", ["status"]).output.contains("FileVault is On")
+    static func fileVault() -> Check { fileVaultCheck(run("/usr/bin/fdesetup", ["status"]).output) }
+
+    static func fileVaultCheck(_ output: String) -> Check {
+        // "FileVault is On" is also printed while the disk is still being encrypted, or already being decrypted.
+        if output.contains("Decryption in progress") {
+            return Check(.danger, tr("Disque", "Disk"), tr("Déchiffrement en cours", "Being decrypted"), fix: tr("Réactive FileVault une fois le déchiffrement terminé.", "Turn FileVault back on once decryption is finished."), settings: .fileVault)
+        }
+        if output.contains("Encryption in progress") || output.contains("FileVault is On, but") {
+            return Check(.warning, tr("Disque", "Disk"), tr("Chiffrement pas encore terminé", "Encryption not finished yet"), fix: tr("Laisse le Mac branché jusqu'à la fin, et redémarre-le si macOS le demande.", "Keep the Mac plugged in until it is done, and restart it if macOS asks."), settings: .fileVault)
+        }
+        return output.contains("FileVault is On")
             ? Check(.ok, tr("Disque", "Disk"), tr("Chiffré par FileVault", "Encrypted by FileVault"))
             : Check(.danger, tr("Disque", "Disk"), tr("FileVault non confirmé", "FileVault not confirmed"), fix: tr("Active FileVault et garde bien la clé de secours.", "Turn on FileVault and keep the recovery key safe."), settings: .fileVault)
     }

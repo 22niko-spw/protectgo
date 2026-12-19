@@ -162,6 +162,8 @@ Elle se base sur le dernier échange avec le dépôt distant et ne remplace pas 
 | | 🟠 Docker expose des ports, filtrés par le pare-feu | Quitte Docker Desktop si tu ne t'en sers pas. |
 | | 🟠 Impossible à vérifier | Clique sur **Actualiser**. |
 | **Disque** | 🔴 FileVault non confirmé | Active FileVault dans Réglages Système › Confidentialité et sécurité, et garde bien la clé de secours. |
+| | 🔴 Déchiffrement en cours | Réactive FileVault une fois le déchiffrement terminé. |
+| | 🟠 Chiffrement pas encore terminé | Laisse le Mac branché jusqu'à la fin, et redémarre-le si macOS le demande. |
 | **Verrouillage** | 🟠 Mot de passe demandé 5 min après la veille | Choisis « Immédiatement » dans Réglages Système › Écran verrouillé. |
 | | 🟠 Mot de passe après la veille non confirmé | Vérifie ce même réglage. |
 | **Sauvegarde** | 🟠 non commité, commit non poussé | Commite, puis pousse le projet cité. |
@@ -185,7 +187,7 @@ Si tu as fabriqué l'app toi-même, remplace `/Applications` par `~/Applications
 ## Ce que ProtectGo ne protège pas
 
 - **Les connexions sortantes :** il ne protège ni des faux sites, ni d'un logiciel malveillant déjà installé.
-- **Le VPN :** il est ouvert et vérifié, mais c'est à toi de le connecter. Les fuites DNS ne sont pas détectées, et une route directe vers une seule adresse publique est acceptée, car un VPN peut en avoir besoin.
+- **Le VPN :** il est ouvert et vérifié, mais c'est à toi de le connecter. Les fuites DNS ne sont pas détectées, et une route directe vers une seule adresse publique est acceptée, car un VPN peut en avoir besoin. En IPv6, le réseau local a lui-même une adresse publique : une route directe vers un bloc de cette taille (/64) est acceptée aussi.
 - **Le wifi :** un réseau chiffré n'est pas forcément sûr. Un faux réseau peut porter le même nom et le même mot de passe que le vrai. Le VPN reste utile.
 - **Les ports UDP :** ils ne sont pas vérifiés. Pour les services système, seuls ceux listés dans `App/SystemServices.swift` le sont.
 - **Docker :** ses ports sont bloqués par le pare-feu, mais restent en orange. Lors d'un essai depuis le Mac, la toute première connexion est passée pendant que le pare-feu enregistrait Docker. Docker Desktop relance aussi les conteneurs qui tournaient à sa dernière fermeture : ferme-le si tu ne t'en sers pas.

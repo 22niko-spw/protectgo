@@ -39,16 +39,34 @@ enum SelfTest {
         expect(Audit.portsCheck("", services: nil, blocked: true).level == .warning, "unreadable interfaces are a warning")
         expect(Audit.portsCheck(docker, services: [], blocked: true).level == .warning, "Docker ports are never reported as filtered")
         let table = "Destination Gateway Flags Netif Expire\ndefault link#28 UCSg utun8\ndefault 192.168.1.1 UGScIg en0\n192.168.1 link#14 UCS en0 !\n224.0.0/4 link#14 UmCS en0 !\n"
-        func vpn(_ extra: String, v6: String = "not in table") -> Check {
-            Audit.vpnCheck(ipv4: "interface: utun8", ipv6: v6, table: table + extra)
+        let table6 = "Destination Gateway Flags Netif Expire\ndefault fe80::%utun8 UGcIg utun8\nfe80::%en0/64 link#14 UCI en0\nff00::/8 link#14 UmCI en0\n"
+        func vpn(_ extra: String, v6: String = "not in table", extra6: String = "") -> Check {
+            Audit.vpnCheck(ipv4: "interface: utun8", ipv6: v6, table: table + extra, table6: table6 + extra6)
         }
+        expect(vpn("", extra6: "2001:db8::/32 fe80::1%en0 UGc en0\n").level == .danger, "flags a public IPv6 network routed outside the VPN")
+        expect(vpn("", v6: "interface: utun8", extra6: "2000::/4 fe80::1%en0 UGc en0\n").level == .danger, "flags it when the VPN carries IPv6 too")
+        expect(vpn("", extra6: "::/1 fe80::1%en0 UGc en0\n").level == .danger, "flags a route that contains every public IPv6 address")
+        expect(vpn("", extra6: "2001:db8::/32 link#14 UC en0\n").level == .danger, "flags a local IPv6 network that is too large")
+        expect(vpn("", extra6: "2001:db8::1 fe80::1%en0 UGHS en0\n2001:db8::2 fe80::1%en0 UGHS en0\n").level == .danger, "flags several direct IPv6 routes")
+        expect(vpn("", extra6: "2001:db8::1 fe80::1%en0 UGHS en0\n").level == .ok, "accepts the IPv6 route to the VPN server")
+        expect(vpn("", extra6: "2001:db8:1:2::/64 link#14 UC en0\n2001:db8:1:2::5 0:0:0:0:0:1 UHL lo0\n").level == .ok, "accepts the local IPv6 network")
+        expect(vpn("", extra6: "fd00:1:2:3::/64 fe80::1%en0 UGc en0\n").level == .ok, "accepts a private IPv6 network")
+        expect(vpn("", extra6: "2001:db8::/32 fe80::1%utun8 UGc utun8\n").level == .ok, "accepts IPv6 routes through the VPN")
+        expect(vpn("", extra6: "2001:db8:… fe80::1%en0 UGc en0\n").level == .warning, "an IPv6 route that cannot be read is a warning")
+        expect(vpn("", v6: "").level == .warning, "a failed IPv6 check is a warning")
+        expect(Audit.vpnCheck(ipv4: "interface: utun8", ipv6: "not in table", table: table, table6: "").level == .warning, "an unreadable IPv6 table is a warning")
+        expect(Audit.fileVaultCheck("FileVault is On.\n").level == .ok, "accepts an encrypted disk")
+        expect(Audit.fileVaultCheck("FileVault is On.\nEncryption in progress: Percent completed = 12").level == .warning, "an unfinished encryption is a warning")
+        expect(Audit.fileVaultCheck("FileVault is On, but needs to be restarted to finish.").level == .warning, "an encryption waiting for a restart is a warning")
+        expect(Audit.fileVaultCheck("FileVault is On.\nDecryption in progress: Percent completed = 12").level == .danger, "flags a disk being decrypted")
+        expect(Audit.fileVaultCheck("").level == .danger, "an unreadable disk state is never encrypted")
         expect(vpn("").level == .ok, "accepts a normal VPN route table")
         expect(vpn("", v6: "interface: en0").level == .warning, "flags IPv6 outside the VPN")
         expect(vpn("8 192.168.1.1 UGSc en0\n").level == .danger, "flags a public network routed outside the VPN")
         expect(vpn("0/1 192.168.1.1 UGSc en0\n128.0/1 192.168.1.1 UGSc en0\n").level == .danger, "flags split default routes outside the VPN")
         expect(vpn("10/8 192.168.1.1 UGSc en0\n").level == .ok, "accepts a private network outside the VPN")
         expect(vpn("5.6.7.8 192.168.1.1 UGHS en0\n").level == .ok, "accepts the route to the VPN server")
-        expect(Audit.vpnCheck(ipv4: "interface: utun8", ipv6: "", table: "").level == .warning, "unreadable routes are a warning")
+        expect(Audit.vpnCheck(ipv4: "interface: utun8", ipv6: "", table: "", table6: "").level == .warning, "unreadable routes are a warning")
         let slow = Date()
         expect(!run("/bin/sh", ["-c", "sleep 5 & sleep 5"], timeout: 1).ok && Date().timeIntervalSince(slow) < 4, "timeout holds when a child keeps the output open")
         expect(Audit.backups(root: URL(fileURLWithPath: "/nonexistent")).level == .warning, "unreadable projects folder is a warning")
@@ -155,7 +173,7 @@ enum SelfTest {
         let text = checks.flatMap { [$0.title, $0.detail, $0.fix ?? ""] }.joined(separator: " ")
         expect(text.contains("Firewall") && text.contains("Click Turn On") && !text.contains(where: { "éèàùçêÉ".contains($0) }), "the report is in English on an English Mac")
         var alert = VPNAlert()
-        let offline = Audit.vpnCheck(ipv4: "", ipv6: "", table: "")
+        let offline = Audit.vpnCheck(ipv4: "", ipv6: "", table: "", table6: "")
         expect((0...9).allSatisfy { (step: Int) in alert.update(offline, active: true, expected: true, now: Date(timeIntervalSince1970: Double(step) * 100)) == .none }, "a lost Wi-Fi network sends no alert in English either")
     }
 
@@ -239,7 +257,7 @@ enum SelfTest {
         expect(VPNApp.looksLikeVPN(other), "recognizes a VPN by its name")
         expect(VPNApp.looksLikeVPN(system.appendingPathComponent("Shortcuts.app")), "recognizes an app that declares a network extension")
         expect(!VPNApp.looksLikeVPN(system.appendingPathComponent("Calculator.app")), "warns about an app that is not a VPN")
-        func offline(_ app: String?) -> String { Audit.vpnCheck(ipv4: "interface: en0", ipv6: "", table: "", app: app).detail }
+        func offline(_ app: String?) -> String { Audit.vpnCheck(ipv4: "interface: en0", ipv6: "", table: "", table6: "", app: app).detail }
         expect(offline("Other VPN").contains("Other VPN") && !offline(nil).contains("NordVPN"), "the report names the chosen VPN only")
     }
 
@@ -249,7 +267,7 @@ enum SelfTest {
         expect(Notifier.status(.authorized, style: .none) == .refused, "alerts without banners are not reported as working")
         expect(Notifier.status(.authorized, style: .banner) == .allowed, "recognizes allowed alerts")
         let ok = Check(.ok, "VPN", ""), lost = Check(.warning, "VPN", "Non connecté")
-        let offline = Audit.vpnCheck(ipv4: "", ipv6: "", table: ""), bypassed = Check(.danger, "VPN", "")
+        let offline = Audit.vpnCheck(ipv4: "", ipv6: "", table: "", table6: ""), bypassed = Check(.danger, "VPN", "")
         /// Titles sent for checks made at the given seconds.
         func alerts(_ steps: [(TimeInterval, Check)], expected: Bool = true) -> [String] {
             var alert = VPNAlert()

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Finds IPv4 traffic that a network could pull out of the VPN by announcing more specific routes ("TunnelVision").
+/// Finds traffic that a network could pull out of the VPN by announcing more specific routes ("TunnelVision").
 enum Routes {
     private static let reserved: [(UInt32, Int)] = [
         (0x0A00_0000, 8), (0x6440_0000, 10), (0x7F00_0000, 8), (0xA9FE_0000, 16),
@@ -43,5 +43,39 @@ enum Routes {
         }
         // A VPN may keep one direct route, to its own server.
         return networks + (hosts.count > 1 ? hosts : [])
+    }
+
+    /// Same for IPv6, where a router can announce such routes to every device. nil when the table cannot be read.
+    static func outsideVPN6(_ netstat: String) -> [String]? {
+        guard netstat.contains("Destination") else { return nil }
+        var networks: [String] = [], hosts: [String] = []
+        for line in netstat.split(separator: "\n") {
+            let fields = line.split(separator: " ", omittingEmptySubsequences: true)
+            guard fields.count >= 4, fields[2].hasPrefix("U"), !fields[2].contains("I"), !fields[2].contains("W"),
+                  !isTunnel(fields[3]), !fields[3].hasPrefix("lo"), fields[0] != "default" else { continue }
+            guard let route = parse6(fields[0], isHost: fields[2].contains("H")) else { return nil }
+            guard isPublic6(route.firstByte, route.length) else { continue }
+            if route.length == 128 { hosts.append(String(fields[0])); continue }
+            // Unlike in IPv4, the local network itself has a public prefix: no gateway, and 64 bits or more.
+            if !fields[2].contains("G"), route.length >= 64 { continue }
+            networks.append(String(fields[0]))
+        }
+        return networks + (hosts.count > 1 ? hosts : [])
+    }
+
+    static func parse6(_ destination: Substring, isHost: Bool) -> (firstByte: UInt8, length: Int)? {
+        let parts = destination.split(separator: "/")
+        guard let address = parts.first?.split(separator: "%").first else { return nil }
+        var bytes = in6_addr()
+        guard inet_pton(AF_INET6, String(address), &bytes) == 1 else { return nil }
+        let length = parts.count > 1 ? parts[1].split(separator: "%").first.flatMap { Int($0) } : isHost ? 128 : nil
+        guard let length, (0...128).contains(length) else { return nil }
+        return (withUnsafeBytes(of: bytes) { $0[0] }, length)
+    }
+
+    /// Every public IPv6 address is in 2000::/3. A shorter route can contain that whole range.
+    static func isPublic6(_ firstByte: UInt8, _ length: Int) -> Bool {
+        let common = min(length, 3)
+        return common == 0 || firstByte >> (8 - common) == 0x20 >> (8 - common)
     }
 }
