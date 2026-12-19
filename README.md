@@ -6,7 +6,7 @@
 
 <p align="center">Français · <a href="README.en.md">English</a></p>
 
-Dans un train, un café ou un hôtel, les autres appareils du réseau peuvent essayer de joindre ton Mac. ProtectGo bloque les connexions entrantes non essentielles, arrête tes bases Supabase locales, ouvre ton VPN et te dit ce qu'il reste à corriger.
+Dans un train, un café ou un hôtel, les autres appareils du réseau peuvent essayer de joindre ton Mac. ProtectGo bloque les connexions entrantes non essentielles, arrête tes bases Supabase locales, ouvre ton VPN et te dit ce qu'il reste à corriger. Si ton VPN se coupe en route, une notification te prévient.
 
 <p align="center"><img src="docs/app.png" width="480" alt="Fenêtre de ProtectGo : protection activée et bilan de sécurité, avec une sauvegarde à vérifier en orange"></p>
 
@@ -21,6 +21,7 @@ Dans un train, un café ou un hôtel, les autres appareils du réseau peuvent es
 | Bloque les connexions entrantes non essentielles et active le mode furtif | Remet le pare-feu dans l'état trouvé avant l'activation |
 | Arrête les Supabase locaux, en gardant leurs données | Ne relance pas Supabase |
 | Ouvre ton VPN, sans lancer la connexion à ta place | Ne ferme pas ton VPN |
+| Surveille ton VPN et [t'alerte](#alerte-vpn) s'il ne te protège pas | Arrête les alertes |
 | Affiche un bilan de sécurité | Actualise le bilan |
 
 macOS demande ton mot de passe quand le pare-feu doit changer. ProtectGo ne le voit jamais.
@@ -115,7 +116,7 @@ L'app reste ouverte tant que la protection est active, même fenêtre fermée. C
 | Verrouillage | Le délai avant la demande du mot de passe après la veille |
 | Sauvegarde | Les projets git de `~/Projets` sont commités et poussés, d'après le dernier échange avec le dépôt distant |
 
-Le pare-feu, le VPN et les ports sont revérifiés toutes les 10 secondes. Le reste l'est à l'ouverture, à chaque bascule et avec **Actualiser**.
+Le pare-feu, le VPN et les ports sont revérifiés toutes les 10 secondes et dès que le réseau change. Le reste l'est à l'ouverture, à chaque bascule et avec **Actualiser**.
 
 Pour obtenir le bilan dans le Terminal, sans rien modifier :
 
@@ -147,8 +148,9 @@ flowchart TD
 1. Au clic, macOS ouvre l'app. L'interrupteur est isolé par macOS et ne peut pas modifier le pare-feu lui-même.
 2. L'app enregistre l'état du pare-feu, puis demande à macOS de tout bloquer. Elle relit ensuite l'état réel, au lieu de supposer que le réglage a marché.
 3. Elle arrête les Supabase locaux, ouvre ton VPN et affiche le bilan.
-4. Toutes les 10 secondes, elle relit le pare-feu et met à jour le fichier d'état. S'il a plus de 90 secondes, il n'est plus cru : l'état affiché devient « Non vérifié ».
-5. À la désactivation, elle remet l'état enregistré. Si le pare-feu était éteint avant, il le redevient.
+4. Toutes les 10 secondes, et dès que le réseau change, elle relit le pare-feu, vérifie le VPN et met à jour le fichier d'état. S'il a plus de 90 secondes, il n'est plus cru : l'état affiché devient « Non vérifié ».
+5. Si le VPN ne protège plus le trafic, elle revérifie environ 5 secondes plus tard, puis t'envoie une seule notification. Elle la retire quand le VPN revient.
+6. À la désactivation, elle remet l'état enregistré. Si le pare-feu était éteint avant, il le redevient.
 
 ### Pourquoi ces choix
 
@@ -162,7 +164,7 @@ flowchart TD
 
 ## Vie privée
 
-ProtectGo n'envoie aucune donnée : ni compte, ni statistiques, ni serveur. Pour vérifier les ports, il se connecte seulement aux adresses de ton propre Mac.
+ProtectGo n'envoie aucune donnée : ni compte, ni statistiques, ni serveur. Pour vérifier les ports, il se connecte seulement aux adresses de ton propre Mac. Les alertes sont créées par l'app elle-même, sans passer par un serveur.
 
 | Ce qui est enregistré | Où |
 |---|---|
