@@ -6,22 +6,25 @@ struct VPNSetupView: View {
     enum Choice: Equatable { case undecided, none, app(URL) }
 
     @State var choice: Choice
+    @State var folder: URL
     let firstTime: Bool
     /// What the app is doing meanwhile, for instance after a click in Control Center.
     let status: String?
     var alerts = AlertsRow.System()
     let cancel: () -> Void
-    let save: (URL?) -> Void
+    let save: (_ vpn: URL?, _ folder: URL) -> Void
 
     var body: some View {
         VStack(spacing: 20) {
             Spacer()
-            Image(systemName: "network.badge.shield.half.filled")
-                .font(.system(size: 44)).foregroundStyle(.secondary).accessibilityHidden(true)
+            if firstTime {
+                Image(systemName: "network.badge.shield.half.filled")
+                    .font(.system(size: 44)).foregroundStyle(.secondary).accessibilityHidden(true)
+            }
             VStack(spacing: 6) {
-                Text("Quel VPN utilises-tu ?").font(.title2.bold())
-                Text("ProtectGo l'ouvrira à chaque activation."
-                     + (firstTime ? " Tu pourras en changer avec l'engrenage." : " Le changement est immédiat."))
+                Text(firstTime ? "Quel VPN utilises-tu ?" : "Réglages").font(.title2.bold())
+                Text(firstTime ? "ProtectGo l'ouvrira à chaque activation. Tu pourras en changer avec l'engrenage."
+                     : "Les changements s'appliquent sans redémarrer.")
                     .foregroundStyle(.secondary)
             }
             VStack(spacing: 10) {
@@ -40,7 +43,10 @@ struct VPNSetupView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 // On first launch, macOS asks by itself when protection is turned on.
-                if !firstTime { AlertsRow(system: alerts).padding(.top, 10) }
+                if !firstTime {
+                    AlertsRow(system: alerts).padding(.top, 10)
+                    ProjectsRow(folder: $folder)
+                }
             }
             .frame(width: 340)
             Spacer()
@@ -49,7 +55,7 @@ struct VPNSetupView: View {
                 if let status { Text(status).font(.caption).foregroundStyle(.secondary) }
                 Spacer()
                 Button(firstTime ? "Continuer" : "Enregistrer") {
-                    if case .app(let url) = choice { save(url) } else { save(nil) }
+                    if case .app(let url) = choice { save(url, folder) } else { save(nil, folder) }
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(choice == .undecided)
@@ -65,14 +71,17 @@ struct VPNSetupView: View {
             HStack(spacing: 10) {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 32, height: 32)
                     .accessibilityHidden(true)
-                Text(VPNApp.name(url)).fontWeight(.semibold).lineLimit(1)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(VPNApp.name(url)).fontWeight(.semibold).lineLimit(1)
+                    if !firstTime { Text("Ton VPN").font(.callout).foregroundStyle(.secondary) }
+                }
                 Spacer()
                 Button("Changer…", action: pick)
             }
             .padding(10)
             .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
         } else {
-            Button("Choisir une app…", action: pick).controlSize(.large)
+            Button(firstTime ? "Choisir une app…" : "Choisir une app VPN…", action: pick).controlSize(.large)
         }
     }
 

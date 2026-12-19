@@ -15,15 +15,18 @@ struct ContentView: View {
 
     private var setup: some View {
         let vpn = VPNApp(), firstTime = !vpn.isConfigured
-        return VPNSetupView(choice: vpn.selected.map { .app($0) } ?? (firstTime ? .undecided : .none),
+        return VPNSetupView(choice: vpn.selected.map { .app($0) } ?? (firstTime ? .undecided : .none), folder: ProjectsFolder().url,
                             firstTime: firstTime, status: mode.busy ?? mode.message,
-                            cancel: { choosingVPN = false }) { url in
+                            cancel: { choosingVPN = false }) { url, folder in
+            let folderChanged = folder.path != ProjectsFolder().url.path
+            if folderChanged { ProjectsFolder().select(folder) }
             vpn.select(url)
             choosingVPN = false
             Task {
                 // A click in Control Center can turn protection on before any VPN was chosen.
                 if firstTime, mode.active { await mode.openVPN() }
-                await mode.poll()
+                // Projects are only read by the full report.
+                if folderChanged { await mode.refresh() } else { await mode.poll() }
             }
         }
     }
@@ -47,8 +50,8 @@ struct ContentView: View {
                 if mode.busy != nil { ProgressView().controlSize(.small) }
                 Button { choosingVPN = true } label: { Image(systemName: "gearshape").font(.title3) }
                     .buttonStyle(.borderless)
-                    .help("Réglages : VPN et alertes")
-                    .accessibilityLabel("Réglages : VPN et alertes")
+                    .help("Réglages")
+                    .accessibilityLabel("Réglages")
                     .disabled(mode.busy != nil)
             }
             if mode.active, mode.alertsRefused {

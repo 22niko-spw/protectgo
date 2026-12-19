@@ -161,15 +161,22 @@ enum Audit {
         return count
     }
 
-    static func backups(root: URL = SharedState.realHome.appendingPathComponent("Projets")) -> Check {
+    static func backups(root: URL = ProjectsFolder().url) -> Check {
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: root.path) else {
-            return Check(.warning, "Sauvegarde", "Impossible de lire le dossier Projets")
+            return Check(.warning, "Sauvegarde", "Impossible de lire \(ProjectsFolder.display(root)) : choisis ton dossier de projets avec l'engrenage")
+        }
+        // The chosen folder may be a single project instead of a folder of projects.
+        if names.contains(".git") {
+            return backupIssue(root.path).map { Check(.warning, "Sauvegarde", "\(root.lastPathComponent) (\($0))") }
+                ?? Check(.ok, "Sauvegarde", "\(root.lastPathComponent) est poussé")
         }
         let projects = names.sorted().filter { name in
             var isDirectory: ObjCBool = false
             return !name.hasPrefix(".") && FileManager.default.fileExists(atPath: root.appendingPathComponent(name).path, isDirectory: &isDirectory)
                 && isDirectory.boolValue
         }
+        // Nothing was checked: that must not look like a good result.
+        if projects.isEmpty { return Check(.warning, "Sauvegarde", "Aucun projet dans \(ProjectsFolder.display(root))") }
         // Four at a time: git spends most of its time waiting, and the Mac must stay responsive.
         let workers = 4, lock = NSLock()
         var issues = [String?](repeating: nil, count: projects.count)

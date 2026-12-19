@@ -53,6 +53,7 @@ enum SelfTest {
         hostileRepository(expect)
         hiddenWork(expect)
         supabase(expect)
+        projectsFolder(expect)
         vpnAlert(expect)
         await travelMode(expect)
         exit(failures == 0 ? 0 : 1)
@@ -129,6 +130,24 @@ enum SelfTest {
         git("update-index", "--no-assume-unchanged", "file"); git("config", "status.showUntrackedFiles", "no")
         try? "new".write(toFile: repo + "/new", atomically: true, encoding: .utf8)
         expect(Audit.backupIssue(repo) == "1 non commité", "reports untracked files even when git is told to hide them")
+    }
+
+    private static func projectsFolder(_ expect: (Bool, String) -> Void) {
+        let suite = "com.niko.protectgo.selftest.folder", defaults = UserDefaults(suiteName: suite)!
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("protectgo-\(UUID().uuidString)")
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: base) }
+        expect(ProjectsFolder(defaults: defaults).url == ProjectsFolder.standard, "checks ~/Projets until a folder is chosen")
+        ProjectsFolder(defaults: defaults).select(base)
+        expect(ProjectsFolder(defaults: defaults).url.path == base.path, "remembers the chosen folder, even when it is missing")
+        expect(ProjectsFolder.display(ProjectsFolder.standard) == "~/Projets", "shows a short path")
+        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        expect(Audit.backups(root: base).level == .warning, "an empty folder is never reported as saved")
+        let project = base.appendingPathComponent("site")
+        try? FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
+        expect(Audit.backups(root: base).detail == "site (sans git)", "lists the projects of the chosen folder")
+        _ = run("/usr/bin/git", ["init", "-q", project.path])
+        expect(Audit.backups(root: project).detail == "site (aucun dépôt distant)", "accepts a folder that is itself a project")
     }
 
     private static func supabase(_ expect: (Bool, String) -> Void) {
