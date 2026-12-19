@@ -117,5 +117,3 @@ Cette commande compile et lance les tests, sans installer l'app.
 | `Shared/` | Le code commun aux deux |
 | `Config/` | Les réglages et les droits de l'interrupteur |
 | `docs/` | Le logo |
-
-L'app s'appelait d'abord « Mode voyage ». Ses identifiants internes (`com.niko.modevoyage`) gardent ce nom, pour conserver les réglages et l'interrupteur déjà placé.
