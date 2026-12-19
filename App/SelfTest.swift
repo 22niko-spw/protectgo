@@ -26,7 +26,7 @@ enum SelfTest {
         expect(Audit.ports(blocked: true).detail != "Impossible à vérifier", "the real port check works from this app")
         expect(Audit.vpn().detail.contains("impossibles") == false, "the real route check works from this app")
         systemService(expect)
-        vpnApp(expect)
+        await vpnApp(expect)
         expect(Audit.lockCheck("screenLock delay is 300 seconds").level == .warning, "flags a 5 min lock delay")
         expect(Audit.lockCheck("screenLock delay is immediate").level == .ok, "accepts an immediate lock")
         expect(Protection.resolve(stored: "protected", age: 5) == .protected, "fresh state is trusted")
@@ -153,20 +153,36 @@ enum SelfTest {
     }
 
     /// The choice of VPN app, on throwaway preferences.
-    private static func vpnApp(_ expect: (Bool, String) -> Void) {
+    @MainActor private static func vpnApp(_ expect: (Bool, String) -> Void) async {
         let suite = "com.niko.protectgo.selftest.vpn"
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
         defer { defaults.removePersistentDomain(forName: suite) }
         let other = URL(fileURLWithPath: "/Applications/Other VPN.app")
         let all = VPNApp(defaults: defaults, exists: { _ in true }), none = VPNApp(defaults: defaults, exists: { _ in false })
-        expect(all.name == "NordVPN", "opens NordVPN by default when it is installed")
-        expect(none.selected == nil, "opens nothing when NordVPN is not installed")
+        expect(!all.isConfigured && all.selected == nil, "asks for the VPN on first launch, without assuming a brand")
         all.select(other)
-        expect(all.selected?.path == other.path && all.name == "Other VPN", "remembers another VPN app")
-        expect(none.selected == nil, "a removed VPN app is not opened")
+        let relaunched = VPNApp(defaults: UserDefaults(suiteName: suite)!, exists: { _ in true })
+        expect(relaunched.isConfigured && relaunched.selected?.path == other.path, "remembers the VPN after a relaunch")
+        expect(none.selected == nil && !none.isConfigured, "asks again when the VPN app was removed")
+        var opened: [URL] = []
+        var opening = all
+        opening.launch = { opened.append($0) }
+        let success = await opening.open()
+        expect(success == nil && opened.map(\.path) == [other.path], "opens the chosen VPN, whatever its brand")
+        opening.launch = { _ in throw CocoaError(.executableNotLoadable) }
+        let failure = await opening.open()
+        expect(failure?.contains("Other VPN") == true, "says when the VPN app does not open")
+        let missing = await none.open()
+        expect(missing?.contains("introuvable") == true, "says when the VPN app is gone")
         all.select(nil)
-        expect(all.selected == nil, "choosing none does not bring NordVPN back")
+        let nothing = await all.open()
+        expect(nothing == nil, "opens nothing and stays quiet without a VPN")
+        expect(all.isConfigured && all.selected == nil, "remembers that there is no VPN")
+        let system = URL(fileURLWithPath: "/System/Applications")
+        expect(VPNApp.looksLikeVPN(other), "recognizes a VPN by its name")
+        expect(VPNApp.looksLikeVPN(system.appendingPathComponent("Shortcuts.app")), "recognizes an app that declares a network extension")
+        expect(!VPNApp.looksLikeVPN(system.appendingPathComponent("Calculator.app")), "warns about an app that is not a VPN")
         func offline(_ app: String?) -> String { Audit.vpnCheck(ipv4: "interface: en0", ipv6: "", table: "", app: app).detail }
         expect(offline("Other VPN").contains("Other VPN") && !offline(nil).contains("NordVPN"), "the report names the chosen VPN only")
     }
@@ -178,7 +194,7 @@ enum SelfTest {
             var answer = Firewall.AdminResult.done
             var published = Protection.off
             var prompts: [String] = [], commands: [String] = []
-            var vpn = true, stops = 0
+            var vpn = true, stops = 0, vpnFailure: String?
         }
         let suite = "com.niko.protectgo.selftest"
         let defaults = UserDefaults(suiteName: suite)!
@@ -195,7 +211,7 @@ enum SelfTest {
                 return .done
             }
             system.stopSupabase = { mac.stops += 1; return Check(.ok, "Supabase", "") }
-            system.openVPN = {}
+            system.openVPN = { mac.vpnFailure }
             let live: (Firewall.State?) -> [Check] = { [Audit.firewallCheck($0), Check(mac.vpn ? .ok : .warning, "VPN", ""),
                                                       Audit.portsCheck("COMMAND", services: ["web (80)"], blocked: $0?.blocksAll == true)] }
             system.liveReport = live
@@ -209,6 +225,8 @@ enum SelfTest {
         }
         func level(_ mode: TravelMode, _ title: String) -> Check.Level? { mode.checks.first { $0.title == title }?.level }
 
+        let vpn = VPNApp(defaults: defaults, exists: { _ in true })
+        vpn.select(URL(fileURLWithPath: "/Applications/Other VPN.app"))
         var mac = Mac(), mode = make(mac)
         await mode.set(true)
         expect(mode.active && mac.published == .protected && mac.stops == 1, "activation protects and stops Supabase")
@@ -222,6 +240,7 @@ enum SelfTest {
         await mode.poll()
         await mode.set(false)
         expect(mac.firewall?.level == 0 && mac.published == .off, "previous settings survive one failed read")
+        expect(vpn.name == "Other VPN", "turning off keeps the chosen VPN")
         expect(mac.prompts.last?.contains("éteindre complètement") == true, "the prompt says that the firewall will be turned off")
 
         mac = Mac(); mode = make(mac)
@@ -252,5 +271,9 @@ enum SelfTest {
         expect(mode.active && mode.busy == nil, "a click during the startup report is kept")
         mode.willQuit()
         expect(mac.published == .unverified, "quitting withdraws the claim")
+
+        mac = Mac(); mac.vpnFailure = "VPN absent"; mode = make(mac)
+        await mode.set(true)
+        expect(mode.active && mac.published == .protected && mode.message == "VPN absent", "a VPN that does not open is reported, and protection stays on")
     }
 }

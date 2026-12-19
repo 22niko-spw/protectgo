@@ -43,7 +43,8 @@ enum Audit {
         vpnCheck(ipv4: run("/sbin/route", ["-n", "get", "1.1.1.1"]).output,
                  ipv6: run("/sbin/route", ["-n", "get", "-inet6", "2606:4700:4700::1111"]).output,
                  table: run("/usr/sbin/netstat", ["-rn", "-f", "inet"]).output,
-                 app: VPNApp().name)
+                 // Never "connect in Spotify": an app that does not look like a VPN is not named.
+                 app: VPNApp().selected.flatMap { VPNApp.looksLikeVPN($0) ? VPNApp.name($0) : nil })
     }
 
     static func vpnCheck(ipv4: String, ipv6: String, table: String, app: String? = nil) -> Check {

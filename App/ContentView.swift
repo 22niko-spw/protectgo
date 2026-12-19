@@ -2,9 +2,31 @@ import SwiftUI
 
 struct ContentView: View {
     @ObservedObject var mode = TravelMode.shared
-    @State private var vpnName = VPNApp().name
+    @State var choosingVPN = !VPNApp().isConfigured
 
     var body: some View {
+        Group {
+            if choosingVPN { setup } else { report }
+        }
+        .frame(minWidth: 480, minHeight: 460)
+    }
+
+    private var setup: some View {
+        let vpn = VPNApp(), firstTime = !vpn.isConfigured
+        return VPNSetupView(choice: vpn.selected.map { .app($0) } ?? (firstTime ? .undecided : .none),
+                            firstTime: firstTime, status: mode.busy ?? mode.message,
+                            cancel: { choosingVPN = false }) { url in
+            vpn.select(url)
+            choosingVPN = false
+            Task {
+                // A click in Control Center can turn protection on before any VPN was chosen.
+                if firstTime, mode.active { await mode.openVPN() }
+                await mode.poll()
+            }
+        }
+    }
+
+    private var report: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 14) {
                 Image(systemName: mode.active ? "lock.shield.fill" : "shield.slash")
@@ -21,6 +43,11 @@ struct ContentView: View {
                 }
                 Spacer()
                 if mode.busy != nil { ProgressView().controlSize(.small) }
+                Button { choosingVPN = true } label: { Image(systemName: "gearshape").font(.title3) }
+                    .buttonStyle(.borderless)
+                    .help("Changer de VPN")
+                    .accessibilityLabel("Changer de VPN")
+                    .disabled(mode.busy != nil)
             }
             Divider()
             ScrollView {
@@ -29,17 +56,6 @@ struct ContentView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            HStack {
-                Text("VPN à ouvrir")
-                Menu(vpnName ?? "Aucun") {
-                    Button("Choisir une app…") { if VPNApp().choose() { vpnChanged() } }
-                    Button("Aucun") { VPNApp().select(nil); vpnChanged() }
-                }
-                .fixedSize()
-                .accessibilityLabel("VPN à ouvrir : \(vpnName ?? "aucun")")
-                Spacer()
-            }
-            .disabled(mode.busy != nil)
             HStack {
                 Button("Actualiser") { Task { await mode.refresh() } }
                 if let date = mode.reportDate {
@@ -53,12 +69,6 @@ struct ContentView: View {
             .disabled(mode.busy != nil)
         }
         .padding(20)
-        .frame(minWidth: 480, minHeight: 460)
-    }
-
-    private func vpnChanged() {
-        vpnName = VPNApp().name
-        Task { await mode.poll() }
     }
 
     private func row(_ check: Check) -> some View {
