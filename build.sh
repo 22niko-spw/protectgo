@@ -9,9 +9,19 @@ xcodebuild -project ModeVoyage.xcodeproj -target ModeVoyage -configuration Relea
   DEVELOPMENT_TEAM="$team" SYMROOT="$out" OBJROOT="$out/obj" build
 app="$out/Release/ModeVoyage.app"
 codesign --verify --deep --strict "$app"
+for bundle in "$app" "$app"/Contents/PlugIns/*.appex; do
+  entitlements="$(codesign -d --entitlements - "$bundle" 2>/dev/null)"
+  if grep -q get-task-allow <<< "$entitlements"; then
+    echo "Refusing a debuggable build: $bundle" >&2
+    exit 1
+  fi
+done
 "$app/Contents/MacOS/ModeVoyage" --self-test
 [ "${1:-}" = "--no-install" ] && exit 0
 mkdir -p ~/Applications
 rm -rf ~/Applications/ModeVoyage.app
 ditto "$app" ~/Applications/ModeVoyage.app
 echo "Installed: ~/Applications/ModeVoyage.app"
+if pgrep -x ModeVoyage > /dev/null; then
+  echo "The previous version is still running: quit and reopen Mode voyage."
+fi

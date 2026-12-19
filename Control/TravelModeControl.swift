@@ -9,17 +9,18 @@ struct ModeVoyageControls: WidgetBundle {
 
 struct TravelModeControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: SharedState.controlKind, provider: Provider()) { active in
-            ControlWidgetToggle("Mode voyage", isOn: active, action: SetTravelModeIntent()) { isOn in
-                Label(isOn ? "Protégé" : "Désactivé", systemImage: isOn ? "lock.shield.fill" : "shield.slash")
+        StaticControlConfiguration(kind: SharedState.controlKind, provider: Provider()) { state in
+            ControlWidgetToggle("Mode voyage", isOn: state == .protected, action: SetTravelModeIntent()) { isOn in
+                Label(isOn ? "Entrées bloquées" : state == .unverified ? "Non vérifié" : "Désactivé",
+                      systemImage: isOn ? "lock.shield.fill" : "shield.slash")
             }
         }
         .displayName("Mode voyage")
-        .description("Protège le Mac sur un wifi public.")
+        .description("Bloque les connexions entrantes sur un wifi public.")
     }
 
     struct Provider: ControlValueProvider {
-        let previewValue = false
-        func currentValue() async throws -> Bool { SharedState.read() }
+        let previewValue = Protection.off
+        func currentValue() async throws -> Protection { SharedState.read() }
     }
 }

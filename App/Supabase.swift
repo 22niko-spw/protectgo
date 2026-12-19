@@ -1,45 +1,53 @@
 import Foundation
 
-enum Supabase {
-    private static let docker = "/usr/local/bin/docker"
+struct Supabase {
+    typealias Docker = (_ args: [String], _ timeout: TimeInterval) -> CommandResult
+
     private static let label = "com.supabase.cli.project"
 
-    /// nil when Docker does not answer, which means no container is running.
-    static func runningProjects() -> [String]? {
-        let result = run(docker, ["ps", "--filter", "label=\(label)", "--format", "{{.Label \"\(label)\"}}"])
-        guard result.ok else { return nil }
-        return Array(Set(result.output.split(separator: "\n").map(String.init))).sorted()
+    /// Docker Desktop's own binary and its local engine: a CLI found inside a project is never executed,
+    /// and a remote Docker context is never touched.
+    var docker: Docker = { args, timeout in
+        run("/Applications/Docker.app/Contents/Resources/bin/docker", ["--context", "desktop-linux"] + args, timeout: timeout)
     }
 
-    /// The native binary, not the node_modules/.bin wrapper, which needs node in PATH.
-    private static func cli() -> String? {
-        let fm = FileManager.default
-        let projects = SharedState.realHome.appendingPathComponent("Projets")
-        let local = ((try? fm.contentsOfDirectory(atPath: projects.path)) ?? []).sorted().map {
-            projects.appendingPathComponent("\($0)/node_modules/@supabase/cli-darwin-arm64/bin/supabase").path
-        }
-        return (["/opt/homebrew/bin/supabase", "/usr/local/bin/supabase"] + local).first(where: fm.isExecutableFile)
+    /// pgrep exits with 1 only when nothing matches: any other code means we do not know.
+    var engineRunning: () -> Bool = {
+        run("/usr/bin/pgrep", ["-f", "com.docker.backend|OrbStack|colima|limactl|podman|rancher"]).status != 1
     }
 
-    /// "supabase stop" keeps the data unless --no-backup is passed, so it never is.
-    static func stopAll() -> Check {
-        guard let projects = runningProjects(), !projects.isEmpty else {
-            return Check(.ok, "Supabase", "Aucun Supabase local en cours")
+    enum Status: Equatable {
+        case engineStopped, unknown
+        case running([String])
+    }
+
+    func status() -> Status {
+        let listing = docker(["ps", "--filter", "label=\(Self.label)", "--format", "{{.Label \"\(Self.label)\"}}"], 10)
+        if listing.ok { return .running(Array(Set(listing.output.split(separator: "\n").map(String.init))).sorted()) }
+        return engineRunning() ? .unknown : .engineStopped
+    }
+
+    private func describe(_ status: Status) -> Check {
+        switch status {
+        case .engineStopped: return Check(.ok, "Supabase", "Docker est arrêté")
+        case .unknown: return Check(.warning, "Supabase", "Impossible à vérifier : Docker ne répond pas")
+        case .running(let projects) where projects.isEmpty: return Check(.ok, "Supabase", "Aucun Supabase local en cours")
+        case .running(let projects): return Check(.warning, "Supabase", "En cours : \(projects.joined(separator: ", "))")
         }
-        guard let cli = cli() else {
-            return Check(.warning, "Supabase", "CLI introuvable, encore en cours : \(projects.joined(separator: ", "))")
-        }
-        for project in projects { _ = run(cli, ["stop", "--project-id", project], timeout: 120) }
-        let left = runningProjects() ?? []
-        return left.isEmpty
+    }
+
+    func check() -> Check { describe(status()) }
+
+    /// Same effect as "supabase stop": containers are stopped and removed, volumes are never touched (no "rm -v").
+    func stopAll() -> Check {
+        let before = status()
+        guard case .running(let projects) = before, !projects.isEmpty else { return describe(before) }
+        let listing = docker(["ps", "-q", "--filter", "label=\(Self.label)"], 10)
+        let ids = listing.output.split(separator: "\n").map(String.init)
+        if listing.ok, !ids.isEmpty, docker(["stop"] + ids, 120).ok { _ = docker(["rm"] + ids, 60) }
+        let after = status()
+        return after == .running([])
             ? Check(.ok, "Supabase", "Arrêtés, données conservées : \(projects.joined(separator: ", "))")
-            : Check(.warning, "Supabase", "Encore en cours : \(left.joined(separator: ", "))")
-    }
-
-    static func check() -> Check {
-        let projects = runningProjects() ?? []
-        return projects.isEmpty
-            ? Check(.ok, "Supabase", "Aucun Supabase local en cours")
-            : Check(.warning, "Supabase", "En cours : \(projects.joined(separator: ", "))")
+            : describe(after)
     }
 }

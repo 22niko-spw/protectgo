@@ -1,5 +1,19 @@
 import Foundation
 
+/// What the Control Center extension may claim. Anything stale or unreadable is "unverified", never "protected".
+enum Protection: String {
+    case protected, off, unverified
+
+    /// The app confirms the state every 10 s. Past this age, nobody is watching the firewall any more.
+    static let maxAge: TimeInterval = 90
+
+    static func resolve(stored: String?, age: TimeInterval?) -> Protection {
+        guard let stored, let state = Protection(rawValue: stored), let age else { return .unverified }
+        if state == .protected, age > maxAge || age < -5 { return .unverified }
+        return state
+    }
+}
+
 /// State published by the app (not sandboxed) and read by the Control Center extension (sandboxed).
 enum SharedState {
     static let controlKind = "com.niko.modevoyage.control"
@@ -13,15 +27,17 @@ enum SharedState {
     }
 
     private static var file: URL {
-        realHome.appendingPathComponent("Library/Application Support/ModeVoyage/active")
+        realHome.appendingPathComponent("Library/Application Support/ModeVoyage/state")
     }
 
-    static func read() -> Bool {
-        (try? String(contentsOf: file, encoding: .utf8)) == "1"
+    static func read() -> Protection {
+        let modified = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date
+        return .resolve(stored: try? String(contentsOf: file, encoding: .utf8),
+                        age: modified.map { Date().timeIntervalSince($0) })
     }
 
-    static func write(_ active: Bool) throws {
+    static func write(_ state: Protection) throws {
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try (active ? "1" : "0").write(to: file, atomically: true, encoding: .utf8)
+        try state.rawValue.write(to: file, atomically: true, encoding: .utf8)
     }
 }

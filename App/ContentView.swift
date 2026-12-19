@@ -14,7 +14,7 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(mode.active ? "Mode voyage activé" : "Mode voyage désactivé").font(.title2.bold())
                     Text(mode.busy ?? mode.message ?? (mode.active
-                        ? "Les connexions entrantes sont bloquées."
+                        ? "Les connexions entrantes non essentielles sont bloquées."
                         : "À activer avant de rejoindre un wifi public."))
                         .foregroundStyle(.secondary)
                 }
@@ -30,6 +30,10 @@ struct ContentView: View {
             }
             HStack {
                 Button("Actualiser") { Task { await mode.refresh() } }
+                if let date = mode.reportDate {
+                    Text("Bilan complet à \(date.formatted(date: .omitted, time: .shortened)). Pare-feu, VPN et ports suivis en continu.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 Spacer()
                 Button(mode.active ? "Désactiver" : "Activer") { Task { await mode.set(!mode.active) } }
                     .keyboardShortcut(.defaultAction)
