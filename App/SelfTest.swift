@@ -53,6 +53,7 @@ enum SelfTest {
         hostileRepository(expect)
         hiddenWork(expect)
         supabase(expect)
+        vpnAlert(expect)
         await travelMode(expect)
         exit(failures == 0 ? 0 : 1)
     }
@@ -187,6 +188,31 @@ enum SelfTest {
         expect(offline("Other VPN").contains("Other VPN") && !offline(nil).contains("NordVPN"), "the report names the chosen VPN only")
     }
 
+    private static func vpnAlert(_ expect: (Bool, String) -> Void) {
+        expect(Notifier.status(.notDetermined, style: .none) == .undecided, "offers to allow alerts before macOS was asked")
+        expect(Notifier.status(.denied, style: .banner) == .refused, "refused alerts are reported")
+        expect(Notifier.status(.authorized, style: .none) == .refused, "alerts without banners are not reported as working")
+        expect(Notifier.status(.authorized, style: .banner) == .allowed, "recognizes allowed alerts")
+        let ok = Check(.ok, "VPN", ""), lost = Check(.warning, "VPN", "Non connecté")
+        let offline = Audit.vpnCheck(ipv4: "", ipv6: "", table: ""), bypassed = Check(.danger, "VPN", "")
+        /// Titles sent for checks made at the given seconds.
+        func alerts(_ steps: [(TimeInterval, Check)], expected: Bool = true) -> [String] {
+            var alert = VPNAlert()
+            return steps.compactMap { time, check in
+                if case .notify(let title) = alert.update(check, active: true, expected: expected, now: Date(timeIntervalSince1970: time)) { return title }
+                return nil
+            }
+        }
+        expect(alerts([(0, lost), (50, lost)]).isEmpty, "leaves time to connect the VPN")
+        expect(alerts([(0, lost), (60, lost), (70, lost)]) == ["Ton VPN ne te protège pas encore"], "reminds once to connect the VPN")
+        expect(alerts([(0, ok), (10, lost), (20, ok), (30, lost)]).isEmpty, "a VPN that changes server sends no alert")
+        expect(alerts([(0, ok), (10, offline), (200, offline), (210, lost)]).isEmpty, "a lost Wi-Fi network is not a lost VPN")
+        expect(alerts([(0, ok), (10, lost), (20, lost), (30, ok), (40, lost), (50, lost)]).count == 2, "each new loss sends its own alert")
+        expect(alerts([(0, lost), (500, lost)], expected: false).isEmpty, "never asks for a VPN from someone who uses none")
+        expect(alerts([(0, ok), (10, lost), (20, lost)], expected: false).count == 1, "a VPN without an app is watched once connected")
+        expect(alerts([(0, bypassed), (10, bypassed)]) == ["Ce réseau contourne ton VPN"], "a network that bypasses the VPN is reported quickly")
+    }
+
     /// The whole cycle on a simulated Mac: neither the firewall nor the app's preferences are touched.
     @MainActor private static func travelMode(_ expect: (Bool, String) -> Void) async {
         final class Mac: @unchecked Sendable {
@@ -195,6 +221,7 @@ enum SelfTest {
             var published = Protection.off
             var prompts: [String] = [], commands: [String] = []
             var vpn = true, stops = 0, vpnFailure: String?
+            var alerts: [String] = [], cleared = 0, alertsAllowed = true, recheck: (@MainActor () async -> Void)?, time = Date(timeIntervalSince1970: 0)
         }
         let suite = "com.niko.protectgo.selftest"
         let defaults = UserDefaults(suiteName: suite)!
@@ -220,6 +247,12 @@ enum SelfTest {
             system.writeState = { mac.published = $0 }
             system.reloadControl = {}
             system.showWindow = {}
+            system.expectsVPN = { true }
+            system.authorizeAlerts = { mac.alertsAllowed }
+            system.showAlert = { title, _ in mac.alerts.append(title) }
+            system.clearAlert = { mac.cleared += 1 }
+            system.now = { mac.time }
+            system.after = { seconds, action in mac.recheck = { mac.time += seconds; await action() } }
             system.defaults = defaults
             return TravelMode(system: system)
         }
@@ -275,5 +308,28 @@ enum SelfTest {
         mac = Mac(); mac.vpnFailure = "VPN absent"; mode = make(mac)
         await mode.set(true)
         expect(mode.active && mac.published == .protected && mode.message == "VPN absent", "a VPN that does not open is reported, and protection stays on")
+
+        mac = Mac(); mac.alertsAllowed = false; mode = make(mac)
+        await mode.set(true)
+        mac.vpn = false
+        await mode.poll()
+        expect(mac.alerts.isEmpty, "one failed VPN check sends no alert")
+        await mac.recheck?()
+        expect(mac.alerts == ["Ton VPN ne te protège plus"], "a lost VPN is reported without waiting for the next regular check")
+        mac.time += 10
+        await mode.poll()
+        expect(mac.alerts.count == 1, "a lost VPN sends exactly one alert")
+        for _ in 0..<100 where !mode.alertsRefused { try? await Task.sleep(for: .milliseconds(10)) }
+        expect(mode.active && mode.alertsRefused, "refused notifications are shown, and protection stays on")
+        mac.vpn = true
+        await mode.poll()
+        expect(mac.cleared == 1, "the alert goes away when the VPN is back")
+        await mode.set(false)
+        mac.vpn = false
+        mac.time += 100
+        await mode.poll()
+        mac.time += 100
+        await mode.poll()
+        expect(mac.alerts.count == 1, "no alert while protection is off")
     }
 }

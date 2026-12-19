@@ -85,6 +85,18 @@ This choice does not affect the check: ProtectGo looks at whether the Mac's traf
 3. Read the report and fix anything that is not green.
 4. Back on a trusted network, click again.
 
+### VPN alert
+
+While protection is on, a notification warns you if your VPN:
+
+- is still not connected after about a minute;
+- drops for more than about 5 seconds;
+- is bypassed by the network.
+
+macOS asks you to allow notifications on the first activation. The gear lets you check or change this permission. Merely losing Wi-Fi sends nothing. If you ticked **Je n'utilise pas de VPN** (I do not use a VPN), ProtectGo never asks you to connect one.
+
+The alert arrives less than 20 seconds after the drop and does not block traffic. For that, turn on your VPN's kill switch if it has one. A Focus mode, such as Do Not Disturb, can hide the alert.
+
 The app stays open while protection is on, even with its window closed: it is what watches the firewall.
 
 | The toggle shows | Meaning |
@@ -183,6 +195,7 @@ The report shows project and app names, but it is not stored. Read it again befo
 | The old version is still there after an update | Quit ProtectGo with ⌘Q, then reopen it. |
 | The Wi-Fi login page does not open | Turn the VPN off while you complete it, then reconnect it right away. |
 | The message says your VPN did not open | Open it yourself: the firewall stays on. If the app cannot be found, choose it again with the gear. |
+| No VPN alert appears | Check the permission with the gear, and check that no Focus mode is on. |
 | A Supabase stack no longer answers | It was stopped on activation. Run `supabase start` in its project. |
 
 ## Uninstall

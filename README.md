@@ -83,6 +83,18 @@ Ce choix ne change rien à la vérification : ProtectGo regarde si le trafic du 
 3. Lis le bilan et corrige ce qui n'est pas vert.
 4. De retour sur un réseau de confiance, clique à nouveau.
 
+### Alerte VPN
+
+Tant que la protection est active, une notification te prévient si ton VPN :
+
+- n'est toujours pas connecté après environ une minute ;
+- se coupe pendant plus de 5 secondes environ ;
+- est contourné par le réseau.
+
+macOS te demande d'autoriser les notifications à la première activation. Tu peux vérifier ou changer cette autorisation avec l'engrenage. Une simple coupure du wifi ne déclenche rien. Si tu as coché **Je n'utilise pas de VPN**, ProtectGo ne te demande jamais d'en connecter un.
+
+L'alerte arrive moins de 20 secondes après la coupure et ne bloque pas le trafic. Pour ça, active le « kill switch » de ton VPN s'il en a un. Un mode de concentration, comme Ne pas déranger, peut masquer l'alerte.
+
 L'app reste ouverte tant que la protection est active, même fenêtre fermée. C'est elle qui surveille le pare-feu.
 
 | L'interrupteur affiche | Cela veut dire |
@@ -181,6 +193,7 @@ Le bilan affiche des noms de projets et d'apps, mais il n'est pas enregistré. R
 | L'ancienne version est toujours là après une mise à jour | Quitte ProtectGo avec ⌘Q, puis rouvre-le. |
 | La page de connexion du wifi ne s'ouvre pas | Coupe le VPN le temps de la valider, puis reconnecte-le aussitôt. |
 | Le message dit que ton VPN ne s'est pas ouvert | Lance-le toi-même : le pare-feu reste actif. Si l'app est introuvable, choisis-la à nouveau avec l'engrenage. |
+| Aucune alerte VPN ne s'affiche | Vérifie l'autorisation avec l'engrenage, et vérifie qu'aucun mode de concentration n'est actif. |
 | Un Supabase ne répond plus | Il a été arrêté à l'activation. Relance `supabase start` dans son projet. |
 
 ## Désinstaller

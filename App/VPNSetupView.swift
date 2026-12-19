@@ -9,6 +9,7 @@ struct VPNSetupView: View {
     let firstTime: Bool
     /// What the app is doing meanwhile, for instance after a click in Control Center.
     let status: String?
+    var alerts = AlertsRow.System()
     let cancel: () -> Void
     let save: (URL?) -> Void
 
@@ -38,6 +39,8 @@ struct VPNSetupView: View {
                         .font(.callout).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                // On first launch, macOS asks by itself when protection is turned on.
+                if !firstTime { AlertsRow(system: alerts).padding(.top, 10) }
             }
             .frame(width: 340)
             Spacer()

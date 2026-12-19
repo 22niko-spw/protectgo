@@ -9,6 +9,8 @@ struct ContentView: View {
             if choosingVPN { setup } else { report }
         }
         .frame(minWidth: 480, minHeight: 460)
+        .onChange(of: choosingVPN) { mode.recheckAlerts() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in mode.recheckAlerts() }
     }
 
     private var setup: some View {
@@ -45,9 +47,14 @@ struct ContentView: View {
                 if mode.busy != nil { ProgressView().controlSize(.small) }
                 Button { choosingVPN = true } label: { Image(systemName: "gearshape").font(.title3) }
                     .buttonStyle(.borderless)
-                    .help("Changer de VPN")
-                    .accessibilityLabel("Changer de VPN")
+                    .help("Réglages : VPN et alertes")
+                    .accessibilityLabel("Réglages : VPN et alertes")
                     .disabled(mode.busy != nil)
+            }
+            if mode.active, mode.alertsRefused {
+                Text("Alertes VPN bloquées : autorise-les avec l'engrenage.")
+                    .font(.callout).foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Divider()
             ScrollView {
