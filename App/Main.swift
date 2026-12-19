@@ -31,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let menu = NSMenu(), item = NSMenuItem(), submenu = NSMenu()
         submenu.addItem(withTitle: "Fermer la fenêtre", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
-        submenu.addItem(withTitle: "Quitter Mode voyage", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        submenu.addItem(withTitle: "Quitter ProtectGo", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.submenu = submenu
         menu.addItem(item)
         NSApp.mainMenu = menu
@@ -43,7 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func showWindow() {
         if window == nil {
             let window = NSWindow(contentViewController: NSHostingController(rootView: ContentView()))
-            window.title = "Mode voyage"
+            window.title = "ProtectGo"
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.setContentSize(NSSize(width: 520, height: 600))
             window.isReleasedWhenClosed = false

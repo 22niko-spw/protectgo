@@ -3,19 +3,19 @@ import SwiftUI
 import WidgetKit
 
 @main
-struct ModeVoyageControls: WidgetBundle {
+struct ProtectGoControls: WidgetBundle {
     var body: some Widget { TravelModeControl() }
 }
 
 struct TravelModeControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: SharedState.controlKind, provider: Provider()) { state in
-            ControlWidgetToggle("Mode voyage", isOn: state == .protected, action: SetTravelModeIntent()) { isOn in
+            ControlWidgetToggle("ProtectGo", isOn: state == .protected, action: SetTravelModeIntent()) { isOn in
                 Label(isOn ? "Entrées bloquées" : state == .unverified ? "Non vérifié" : "Désactivé",
                       systemImage: isOn ? "lock.shield.fill" : "shield.slash")
             }
         }
-        .displayName("Mode voyage")
+        .displayName("ProtectGo")
         .description("Bloque les connexions entrantes sur un wifi public.")
     }
 

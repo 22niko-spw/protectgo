@@ -58,7 +58,7 @@ enum SelfTest {
     /// A repository whose config tries to run a program must not succeed, yet its changes must still be reported.
     private static func hostileRepository(_ expect: (Bool, String) -> Void) {
         let fm = FileManager.default
-        let base = fm.temporaryDirectory.appendingPathComponent("modevoyage-\(UUID().uuidString)")
+        let base = fm.temporaryDirectory.appendingPathComponent("protectgo-\(UUID().uuidString)")
         defer { try? fm.removeItem(at: base) }
         let repo = base.appendingPathComponent("repo").path, hook = base.appendingPathComponent("hook.sh").path
         let hit = base.appendingPathComponent("hit").path
@@ -106,7 +106,7 @@ enum SelfTest {
     }
 
     private static func hiddenWork(_ expect: (Bool, String) -> Void) {
-        let base = FileManager.default.temporaryDirectory.appendingPathComponent("modevoyage-\(UUID().uuidString)").path
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("protectgo-\(UUID().uuidString)").path
         defer { try? FileManager.default.removeItem(atPath: base) }
         let repo = base + "/repo"
         func git(_ args: String...) { _ = run("/usr/bin/git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.com"] + args) }
