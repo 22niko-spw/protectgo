@@ -8,13 +8,19 @@
 
 Dans un train, un café ou un hôtel, les autres appareils du réseau peuvent essayer de joindre ton Mac. ProtectGo bloque les connexions entrantes non essentielles, arrête tes bases Supabase locales, ouvre ton VPN et te dit ce qu'il reste à corriger.
 
+<p align="center"><img src="docs/app.png" width="480" alt="Fenêtre de ProtectGo : protection activée et bilan de sécurité, avec une sauvegarde à vérifier en orange"></p>
+
+<p align="center"><sub>L'interface de l'app, avec des données d'exemple.</sub></p>
+
+**Sommaire :** [Ce que fait l'interrupteur](#ce-que-fait-linterrupteur) · [Installer](#installer) · [Utiliser](#utiliser) · [Comprendre le bilan](#comprendre-le-bilan) · [Limites](#ce-que-protectgo-ne-protège-pas) · [Comment ça marche](#comment-ça-marche) · [Vie privée](#vie-privée) · [En cas de problème](#en-cas-de-problème) · [Désinstaller](#désinstaller) · [Développer](#développer)
+
 ## Ce que fait l'interrupteur
 
 | Activer | Désactiver |
 |---|---|
 | Bloque les connexions entrantes non essentielles et active le mode furtif | Remet le pare-feu dans l'état trouvé avant l'activation |
 | Arrête les Supabase locaux, en gardant leurs données | Ne relance pas Supabase |
-| Ouvre NordVPN, sans lancer la connexion à ta place | Ne ferme pas NordVPN |
+| Ouvre ton VPN, sans lancer la connexion à ta place | Ne ferme pas ton VPN |
 | Affiche un bilan de sécurité | Actualise le bilan |
 
 macOS demande ton mot de passe quand le pare-feu doit changer. ProtectGo ne le voit jamais.
@@ -27,11 +33,13 @@ Il te faut :
 - Xcode 26 ou plus récent ;
 - un certificat « Apple Development » : dans Xcode, ajoute ton compte Apple (gratuit) dans Settings › Accounts, puis Manage Certificates.
 
-NordVPN et Docker Desktop sont facultatifs.
+Une app VPN et Docker Desktop sont facultatifs.
 
-Depuis le dossier du projet :
+Récupère le projet, puis lance le script :
 
 ```bash
+git clone https://github.com/22niko-spw/protectgo.git
+cd protectgo
 ./build.sh
 ```
 
@@ -41,6 +49,12 @@ Le script compile l'app, lance ses tests et l'installe dans `~/Applications`. Ou
 
 1. Ouvre le centre de contrôle, puis **Modifier les commandes**.
 2. Cherche **ProtectGo** et ajoute-le.
+
+### Choisir ton VPN
+
+Dans la fenêtre de ProtectGo, **VPN à ouvrir** indique l'app lancée à chaque activation. Par défaut, c'est NordVPN s'il est installé. Tu peux choisir une autre app, ou **Aucun**.
+
+Ce choix ne change rien à la vérification : ProtectGo regarde si le trafic du Mac passe par un tunnel VPN, quelle que soit la marque. Seul NordVPN a été testé. Une extension de navigateur ou un VPN qui ne couvre qu'une partie du trafic s'affiche comme non connecté.
 
 ## Utiliser
 
@@ -67,7 +81,7 @@ L'app reste ouverte tant que la protection est active, même fenêtre fermée. C
 | Ports TCP | Les services de ton Mac ouverts sur le réseau |
 | Disque | Le chiffrement FileVault |
 | Verrouillage | Le délai avant la demande du mot de passe après la veille |
-| Sauvegarde | Les projets git de `~/Projets` sont commités et poussés |
+| Sauvegarde | Les projets git de `~/Projets` sont commités et poussés, d'après le dernier échange avec le dépôt distant |
 
 Le pare-feu, le VPN et les ports sont revérifiés toutes les 10 secondes. Le reste l'est à l'ouverture, à chaque bascule et avec **Actualiser**.
 
@@ -83,6 +97,48 @@ Pour obtenir le bilan dans le Terminal, sans rien modifier :
 - **Le VPN :** il est ouvert et vérifié, mais c'est à toi de le connecter. Les fuites DNS ne sont pas détectées, et une route directe vers une seule adresse publique est acceptée, car un VPN peut en avoir besoin.
 - **Les ports UDP :** ils ne sont pas vérifiés. Pour les services système, seuls ceux listés dans `App/SystemServices.swift` le sont.
 - **Docker :** ses ports sont bloqués par le pare-feu, mais restent en orange. Lors d'un essai depuis le Mac, la toute première connexion est passée pendant que le pare-feu enregistrait Docker. Docker Desktop relance aussi les conteneurs qui tournaient à sa dernière fermeture : ferme-le si tu ne t'en sers pas.
+
+## Comment ça marche
+
+```mermaid
+flowchart TD
+    toggle["Interrupteur du centre de contrôle"] -->|"un clic ouvre l'app"| app["App ProtectGo"]
+    app -->|"avec ton mot de passe"| firewall["Pare-feu de macOS"]
+    app -->|"arrête"| supabase["Supabase locaux"]
+    app -->|"ouvre"| vpn["Ton app VPN"]
+    app -->|"met à jour"| state["Fichier d'état"]
+    watchdog["Second processus"] -.->|"surveille"| app
+    watchdog -.->|"passe à « Non vérifié » si l'app plante"| state
+    state -->|"est lu par"| toggle
+```
+
+1. Au clic, macOS ouvre l'app. L'interrupteur est isolé par macOS et ne peut pas modifier le pare-feu lui-même.
+2. L'app enregistre l'état du pare-feu, puis demande à macOS de tout bloquer. Elle relit ensuite l'état réel, au lieu de supposer que le réglage a marché.
+3. Elle arrête les Supabase locaux, ouvre ton VPN et affiche le bilan.
+4. Toutes les 10 secondes, elle relit le pare-feu et met à jour le fichier d'état. S'il a plus de 90 secondes, il n'est plus cru : l'état affiché devient « Non vérifié ».
+5. À la désactivation, elle remet l'état enregistré. Si le pare-feu était éteint avant, il le redevient.
+
+### Pourquoi ces choix
+
+| Choix | Raison |
+|---|---|
+| Un mot de passe, pas Touch ID | macOS refuse Touch ID dans cette demande aux apps non validées par Apple (notarisées), ce qui exige un compte développeur payant. |
+| Aucun service administrateur permanent | Il éviterait le mot de passe, mais tournerait en continu avec tous les droits. |
+| L'app reste ouverte | Sans elle, personne ne saurait si le pare-feu est toujours actif. |
+| Le VPN n'est pas connecté à ta place | Chaque app VPN se connecte à sa façon. ProtectGo ouvre la tienne, puis vérifie par où passe vraiment le trafic. |
+| Supabase n'est pas relancé | Tu choisis quelles bases redémarrer, et quand. |
+
+## Vie privée
+
+ProtectGo n'envoie aucune donnée : ni compte, ni statistiques, ni serveur. Pour vérifier les ports, il se connecte seulement aux adresses de ton propre Mac.
+
+| Ce qui est enregistré | Où |
+|---|---|
+| L'état affiché par l'interrupteur | `~/Library/Application Support/ProtectGo/state` |
+| L'app VPN choisie | Les préférences `com.niko.protectgo` |
+| L'état du pare-feu avant l'activation, effacé une fois le blocage levé | Les préférences `com.niko.protectgo` |
+
+Le bilan affiche des noms de projets et d'apps, mais il n'est pas enregistré. Relis-le avant de partager une capture d'écran.
 
 ## Règles de sécurité du code
 
@@ -100,7 +156,24 @@ Pour obtenir le bilan dans le Terminal, sans rien modifier :
 | L'interrupteur affiche « Non vérifié » | Ouvre ProtectGo. |
 | ProtectGo n'apparaît pas dans le centre de contrôle | Ouvre l'app une fois, puis rouvre **Modifier les commandes**. |
 | Le partage de fichiers ou d'écran ne marche plus | C'est l'effet du blocage. Désactive ProtectGo sur un réseau de confiance. |
+| `build.sh` échoue dès le début | Vérifie que le certificat « Apple Development » existe dans Xcode. |
+| L'ancienne version est toujours là après une mise à jour | Quitte ProtectGo avec ⌘Q, puis rouvre-le. |
+| La page de connexion du wifi ne s'ouvre pas | Coupe le VPN le temps de la valider, puis reconnecte-le aussitôt. |
 | Un Supabase ne répond plus | Il a été arrêté à l'activation. Relance `supabase start` dans son projet. |
+
+## Désinstaller
+
+1. **Désactive d'abord ProtectGo**, pour que ton pare-feu retrouve son état d'avant. Sinon, il reste en blocage total.
+2. Quitte l'app avec ⌘Q.
+3. Retire l'interrupteur dans **Modifier les commandes**.
+4. Mets `~/Applications/ProtectGo.app` et `~/Library/Application Support/ProtectGo` à la corbeille.
+5. Efface les préférences. Si la commande répond qu'elles n'existent pas, il n'y a rien à effacer :
+
+```bash
+defaults delete com.niko.protectgo
+```
+
+Si tu as supprimé l'app sans la désactiver, lève le blocage dans Réglages Système › Réseau › Coupe-feu.
 
 ## Développer
 
@@ -116,4 +189,4 @@ Cette commande compile et lance les tests, sans installer l'app.
 | `Control/` | L'interrupteur du centre de contrôle, isolé par macOS (sandbox) |
 | `Shared/` | Le code commun aux deux |
 | `Config/` | Les réglages et les droits de l'interrupteur |
-| `docs/` | Le logo |
+| `docs/` | Le logo et la capture d'écran |

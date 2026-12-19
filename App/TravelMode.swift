@@ -10,9 +10,10 @@ final class TravelMode: ObservableObject {
         var runAsAdmin: @MainActor (_ command: String, _ prompt: String) -> Firewall.AdminResult = { Firewall.runAsAdmin($0, prompt: $1) }
         var stopSupabase: () -> Check = { Supabase().stopAll() }
         var openVPN: @MainActor () async -> Void = {
+            guard let app = VPNApp().selected else { return }
             let config = NSWorkspace.OpenConfiguration()
             config.activates = false
-            _ = try? await NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: "/Applications/NordVPN.app"), configuration: config)
+            _ = try? await NSWorkspace.shared.openApplication(at: app, configuration: config)
         }
         var fullReport: (_ supabase: Check?) -> [Check] = { Audit.all(supabase: $0) }
         var liveReport: (_ firewall: Firewall.State?) -> [Check] = { Audit.live($0) }

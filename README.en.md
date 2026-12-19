@@ -10,13 +10,19 @@ On a train, in a café or at a hotel, other devices on the network can try to re
 
 The app's interface is in French. Its labels are quoted below with their meaning.
 
+<p align="center"><img src="docs/app.png" width="480" alt="ProtectGo window: protection is on, with a security report and one orange backup warning"></p>
+
+<p align="center"><sub>The app's interface, with example data.</sub></p>
+
+**Contents:** [What the toggle does](#what-the-toggle-does) · [Install](#install) · [Use](#use) · [Read the report](#read-the-report) · [Limits](#what-protectgo-does-not-protect) · [How it works](#how-it-works) · [Privacy](#privacy) · [Troubleshooting](#troubleshooting) · [Uninstall](#uninstall) · [Develop](#develop)
+
 ## What the toggle does
 
 | Turning on | Turning off |
 |---|---|
 | Blocks non-essential incoming connections and enables stealth mode | Restores the firewall to the state found before activation |
 | Stops local Supabase stacks, keeping their data | Does not restart Supabase |
-| Opens NordVPN, without connecting it for you | Does not close NordVPN |
+| Opens your VPN, without connecting it for you | Does not close your VPN |
 | Shows a security report | Refreshes the report |
 
 macOS asks for your password when the firewall has to change. ProtectGo never sees it.
@@ -29,11 +35,13 @@ You need:
 - Xcode 26 or later;
 - an "Apple Development" certificate: in Xcode, add your (free) Apple account in Settings › Accounts, then open Manage Certificates.
 
-NordVPN and Docker Desktop are optional.
+A VPN app and Docker Desktop are optional.
 
-From the project folder:
+Get the project, then run the script:
 
 ```bash
+git clone https://github.com/22niko-spw/protectgo.git
+cd protectgo
 ./build.sh
 ```
 
@@ -43,6 +51,12 @@ The script builds the app, runs its tests and installs it in `~/Applications`. T
 
 1. Open Control Center, then **Edit Controls**.
 2. Search for **ProtectGo** and add it.
+
+### Choose your VPN
+
+In the ProtectGo window, **VPN à ouvrir** (VPN to open) is the app launched on every activation. By default, it is NordVPN if it is installed. You can choose another app, or **Aucun** (none).
+
+This choice does not affect the check: ProtectGo looks at whether the Mac's traffic goes through a VPN tunnel, whatever the brand. Only NordVPN has been tested. A browser extension, or a VPN that covers only part of the traffic, shows as not connected.
 
 ## Use
 
@@ -69,7 +83,7 @@ The app stays open while protection is on, even with its window closed: it is wh
 | Ports TCP | Services on your Mac that are open to the network |
 | Disque (disk) | FileVault encryption |
 | Verrouillage (lock) | The delay before a password is required after sleep |
-| Sauvegarde (backup) | Git projects in `~/Projets` are committed and pushed |
+| Sauvegarde (backup) | Git projects in `~/Projets` are committed and pushed, as of the last exchange with the remote |
 
 The firewall, VPN and ports are checked again every 10 seconds. The rest is checked at launch, on every toggle and with **Actualiser** (refresh).
 
@@ -85,6 +99,48 @@ To get the report in the Terminal, without changing anything:
 - **The VPN:** it is opened and checked, but connecting it is up to you. DNS leaks are not detected, and one direct route to a single public address is accepted, since a VPN may need it.
 - **UDP ports:** they are not checked. Among system services, only those listed in `App/SystemServices.swift` are.
 - **Docker:** its ports are blocked by the firewall but stay orange. In a test made from the Mac itself, the very first connection went through while the firewall was registering Docker. Docker Desktop also restarts the containers that were running when it was last closed: quit it if you are not using it.
+
+## How it works
+
+```mermaid
+flowchart TD
+    toggle["Control Center toggle"] -->|"a click opens the app"| app["ProtectGo app"]
+    app -->|"with your password"| firewall["macOS firewall"]
+    app -->|"stops"| supabase["Local Supabase stacks"]
+    app -->|"opens"| vpn["Your VPN app"]
+    app -->|"updates"| state["State file"]
+    watchdog["Second process"] -.->|"watches"| app
+    watchdog -.->|"switches to Non vérifié if the app crashes"| state
+    state -->|"is read by"| toggle
+```
+
+1. On a click, macOS opens the app. The toggle is sandboxed by macOS and cannot change the firewall itself.
+2. The app saves the firewall state, then asks macOS to block everything. It then reads the real state again instead of assuming that the change worked.
+3. It stops local Supabase stacks, opens your VPN and shows the report.
+4. Every 10 seconds, it reads the firewall again and updates the state file. Once that file is more than 90 seconds old, it is no longer trusted: the state shown becomes "Non vérifié".
+5. When turned off, it restores the saved state. If the firewall was off before, it is turned off again.
+
+### Why it works this way
+
+| Choice | Reason |
+|---|---|
+| A password, not Touch ID | macOS refuses Touch ID in this prompt for apps that Apple has not notarized, which requires a paid developer account. |
+| No permanent administrator service | It would avoid the password, but would run all the time with full rights. |
+| The app stays open | Without it, nothing would know whether the firewall is still on. |
+| The VPN is not connected for you | Every VPN app connects in its own way. ProtectGo opens yours, then checks where traffic really goes. |
+| Supabase is not restarted | You choose which databases to restart, and when. |
+
+## Privacy
+
+ProtectGo sends no data: no account, no statistics, no server. To check ports, it only connects to your own Mac's addresses.
+
+| What is stored | Where |
+|---|---|
+| The state shown by the toggle | `~/Library/Application Support/ProtectGo/state` |
+| The chosen VPN app | The `com.niko.protectgo` preferences |
+| The firewall state before activation, erased once blocking is lifted | The `com.niko.protectgo` preferences |
+
+The report shows project and app names, but it is not stored. Read it again before sharing a screenshot.
 
 ## Security rules of the code
 
@@ -102,7 +158,24 @@ To get the report in the Terminal, without changing anything:
 | The toggle shows "Non vérifié" | Open ProtectGo. |
 | ProtectGo is missing from Control Center | Open the app once, then reopen **Edit Controls**. |
 | File or screen sharing no longer works | Blocking causes this. Turn ProtectGo off on a trusted network. |
+| `build.sh` fails right away | Check that the "Apple Development" certificate exists in Xcode. |
+| The old version is still there after an update | Quit ProtectGo with ⌘Q, then reopen it. |
+| The Wi-Fi login page does not open | Turn the VPN off while you complete it, then reconnect it right away. |
 | A Supabase stack no longer answers | It was stopped on activation. Run `supabase start` in its project. |
+
+## Uninstall
+
+1. **Turn ProtectGo off first**, so that your firewall returns to its previous state. Otherwise it keeps blocking everything.
+2. Quit the app with ⌘Q.
+3. Remove the toggle in **Edit Controls**.
+4. Move `~/Applications/ProtectGo.app` and `~/Library/Application Support/ProtectGo` to the Trash.
+5. Erase the preferences. If the command says they do not exist, there is nothing to erase:
+
+```bash
+defaults delete com.niko.protectgo
+```
+
+If you deleted the app without turning it off, lift the blocking in System Settings › Network › Firewall.
 
 ## Develop
 
@@ -118,4 +191,4 @@ This builds the app and runs the tests without installing.
 | `Control/` | The Control Center toggle, sandboxed by macOS |
 | `Shared/` | Code used by both |
 | `Config/` | The toggle's settings and entitlements |
-| `docs/` | The logo |
+| `docs/` | The logo and the screenshot |

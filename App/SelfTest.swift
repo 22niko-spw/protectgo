@@ -26,6 +26,7 @@ enum SelfTest {
         expect(Audit.ports(blocked: true).detail != "Impossible à vérifier", "the real port check works from this app")
         expect(Audit.vpn().detail.contains("impossibles") == false, "the real route check works from this app")
         systemService(expect)
+        vpnApp(expect)
         expect(Audit.lockCheck("screenLock delay is 300 seconds").level == .warning, "flags a 5 min lock delay")
         expect(Audit.lockCheck("screenLock delay is immediate").level == .ok, "accepts an immediate lock")
         expect(Protection.resolve(stored: "protected", age: 5) == .protected, "fresh state is trusted")
@@ -149,6 +150,25 @@ enum SelfTest {
         expect(fake.check().level == .warning, "Docker not answering is a warning")
         fake.engineRunning = { false }
         expect(fake.check().level == .ok, "Docker stopped is fine")
+    }
+
+    /// The choice of VPN app, on throwaway preferences.
+    private static func vpnApp(_ expect: (Bool, String) -> Void) {
+        let suite = "com.niko.protectgo.selftest.vpn"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let other = URL(fileURLWithPath: "/Applications/Other VPN.app")
+        let all = VPNApp(defaults: defaults, exists: { _ in true }), none = VPNApp(defaults: defaults, exists: { _ in false })
+        expect(all.name == "NordVPN", "opens NordVPN by default when it is installed")
+        expect(none.selected == nil, "opens nothing when NordVPN is not installed")
+        all.select(other)
+        expect(all.selected?.path == other.path && all.name == "Other VPN", "remembers another VPN app")
+        expect(none.selected == nil, "a removed VPN app is not opened")
+        all.select(nil)
+        expect(all.selected == nil, "choosing none does not bring NordVPN back")
+        func offline(_ app: String?) -> String { Audit.vpnCheck(ipv4: "interface: en0", ipv6: "", table: "", app: app).detail }
+        expect(offline("Other VPN").contains("Other VPN") && !offline(nil).contains("NordVPN"), "the report names the chosen VPN only")
     }
 
     /// The whole cycle on a simulated Mac: neither the firewall nor the app's preferences are touched.
