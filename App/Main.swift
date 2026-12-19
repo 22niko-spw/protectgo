@@ -11,7 +11,14 @@ enum Main {
             for check in Audit.all() { print("[\(check.level)] \(check.title): \(check.detail)") }
             return
         }
-        if CommandLine.arguments.contains("--self-test") { SelfTest.run(); return }
+        if CommandLine.arguments.contains("--self-test") {
+            Task { @MainActor in await SelfTest.runAll() }
+            RunLoop.main.run()
+        }
+        if let index = CommandLine.arguments.firstIndex(of: "--watch"), index + 1 < CommandLine.arguments.count,
+           let pid = pid_t(CommandLine.arguments[index + 1]) {
+            Watchdog.watch(pid)
+        }
         let app = NSApplication.shared
         app.delegate = delegate
         app.run()
@@ -29,6 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(item)
         NSApp.mainMenu = menu
         showWindow()
+        Watchdog.start()
         TravelMode.shared.start()
     }
 
@@ -50,6 +58,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         showWindow()
         return false
     }
+
+    func applicationWillTerminate(_ notification: Notification) { TravelMode.shared.willQuit() }
 
     /// Stay alive while protected, so that the control follows the real firewall state.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

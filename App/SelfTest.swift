@@ -1,7 +1,7 @@
 import Foundation
 
 enum SelfTest {
-    static func run() {
+    @MainActor static func runAll() async {
         var failures = 0
         func expect(_ condition: Bool, _ name: String) {
             print("\(condition ? "ok  " : "FAIL") \(name)")
@@ -22,8 +22,215 @@ enum SelfTest {
         Python 2 niko 4u IPv4 0x3 0t0 TCP *:8777 (LISTEN)
         """
         expect(Audit.parsePorts(lsof) == ["Python (8777)"], "lists only ports open to the network")
+        expect(Audit.portsCheck(lsof, services: ["SSH (22)"], blocked: false).detail.contains("SSH (22)"), "reports system services")
+        expect(Audit.ports(blocked: true).detail != "Impossible à vérifier", "the real port check works from this app")
+        expect(Audit.vpn().detail.contains("impossibles") == false, "the real route check works from this app")
+        systemService(expect)
         expect(Audit.lockCheck("screenLock delay is 300 seconds").level == .warning, "flags a 5 min lock delay")
         expect(Audit.lockCheck("screenLock delay is immediate").level == .ok, "accepts an immediate lock")
+        expect(Protection.resolve(stored: "protected", age: 5) == .protected, "fresh state is trusted")
+        expect(Protection.resolve(stored: "protected", age: 3600) == .unverified, "stale protection is not trusted")
+        expect(Protection.resolve(stored: nil, age: nil) == .unverified, "missing state is not trusted")
+        expect(Audit.portsCheck("", services: [], blocked: true).level == .warning, "failed port listing is a warning")
+        let docker = lsof.replacingOccurrences(of: "Python", with: "com.docke")
+        expect(Audit.portsCheck("", services: nil, blocked: true).level == .warning, "unreadable interfaces are a warning")
+        expect(Audit.portsCheck(docker, services: [], blocked: true).level == .warning, "Docker ports are never reported as filtered")
+        let table = "Destination Gateway Flags Netif Expire\ndefault link#28 UCSg utun8\ndefault 192.168.1.1 UGScIg en0\n192.168.1 link#14 UCS en0 !\n224.0.0/4 link#14 UmCS en0 !\n"
+        func vpn(_ extra: String, v6: String = "not in table") -> Check {
+            Audit.vpnCheck(ipv4: "interface: utun8", ipv6: v6, table: table + extra)
+        }
+        expect(vpn("").level == .ok, "accepts a normal VPN route table")
+        expect(vpn("", v6: "interface: en0").level == .warning, "flags IPv6 outside the VPN")
+        expect(vpn("8 192.168.1.1 UGSc en0\n").level == .danger, "flags a public network routed outside the VPN")
+        expect(vpn("0/1 192.168.1.1 UGSc en0\n128.0/1 192.168.1.1 UGSc en0\n").level == .danger, "flags split default routes outside the VPN")
+        expect(vpn("10/8 192.168.1.1 UGSc en0\n").level == .ok, "accepts a private network outside the VPN")
+        expect(vpn("5.6.7.8 192.168.1.1 UGHS en0\n").level == .ok, "accepts the route to the VPN server")
+        expect(Audit.vpnCheck(ipv4: "interface: utun8", ipv6: "", table: "").level == .warning, "unreadable routes are a warning")
+        let slow = Date()
+        expect(!run("/bin/sh", ["-c", "sleep 5 & sleep 5"], timeout: 1).ok && Date().timeIntervalSince(slow) < 4, "timeout holds when a child keeps the output open")
+        expect(Audit.backups(root: URL(fileURLWithPath: "/nonexistent")).level == .warning, "unreadable projects folder is a warning")
+        hostileRepository(expect)
+        hiddenWork(expect)
+        supabase(expect)
+        await travelMode(expect)
         exit(failures == 0 ? 0 : 1)
+    }
+    /// A repository whose config tries to run a program must not succeed, yet its changes must still be reported.
+    private static func hostileRepository(_ expect: (Bool, String) -> Void) {
+        let fm = FileManager.default
+        let base = fm.temporaryDirectory.appendingPathComponent("modevoyage-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: base) }
+        let repo = base.appendingPathComponent("repo").path, hook = base.appendingPathComponent("hook.sh").path
+        let hit = base.appendingPathComponent("hit").path
+        func git(_ args: String...) { _ = run("/usr/bin/git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.com"] + args) }
+        do {
+            try fm.createDirectory(atPath: repo, withIntermediateDirectories: true)
+            try "#!/bin/sh\ntouch '\(hit)'\ncat\n".write(toFile: hook, atomically: true, encoding: .utf8)
+            try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: hook)
+            git("init", "-q")
+            git("remote", "add", "origin", "https://example.invalid/repo.git")
+            try "* filter=evil\n".write(toFile: repo + "/.gitattributes", atomically: true, encoding: .utf8)
+            try "one".write(toFile: repo + "/file", atomically: true, encoding: .utf8)
+            git("add", "-A")
+            git("commit", "-q", "-m", "x")
+            try "two".write(toFile: repo + "/file", atomically: true, encoding: .utf8)
+        } catch { expect(false, "hostile repository setup"); return }
+
+        git("config", "core.fsmonitor", hook)
+        _ = run("/usr/bin/git", ["-C", repo, "status"])
+        expect(fm.fileExists(atPath: hit), "control: plain git status does run the hostile program")
+        try? fm.removeItem(atPath: hit)
+        expect(Audit.backupIssue(repo)?.contains("1 non commité") == true, "still reports changes in a hostile repository")
+        expect(!fm.fileExists(atPath: hit), "fsmonitor of a hostile repository is not executed")
+
+        git("config", "--unset", "core.fsmonitor")
+        git("config", "filter.evil.clean", hook)
+        expect(Audit.backupIssue(repo)?.contains("non vérifié") == true, "repository with its own filters is flagged")
+        expect(!fm.fileExists(atPath: hit), "filter of a hostile repository is not executed")
+    }
+    /// A listener on loopback only, so that the test itself exposes nothing.
+    private static func systemService(_ expect: (Bool, String) -> Void) {
+        let descriptor = socket(AF_INET, SOCK_STREAM, 0)
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_addr.s_addr = inet_addr("127.0.0.1")
+        var size = socklen_t(MemoryLayout<sockaddr_in>.size)
+        withUnsafeMutablePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { _ = bind(descriptor, $0, size); _ = listen(descriptor, 1); _ = getsockname(descriptor, $0, &size) }
+        }
+        let port = UInt16(bigEndian: address.sin_port)
+        expect(port != 0 && SystemServices.accepts("127.0.0.1", port), "detects a listening service")
+        close(descriptor)
+        expect(!SystemServices.accepts("127.0.0.1", port), "a closed port is not reported")
+    }
+
+    private static func hiddenWork(_ expect: (Bool, String) -> Void) {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("modevoyage-\(UUID().uuidString)").path
+        defer { try? FileManager.default.removeItem(atPath: base) }
+        let repo = base + "/repo"
+        func git(_ args: String...) { _ = run("/usr/bin/git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.com"] + args) }
+        func write(_ text: String) { try? text.write(toFile: repo + "/file", atomically: true, encoding: .utf8) }
+        try? FileManager.default.createDirectory(atPath: repo, withIntermediateDirectories: true)
+        _ = run("/usr/bin/git", ["init", "-q", "--bare", base + "/remote"])
+        git("init", "-q"); git("remote", "add", "origin", base + "/remote")
+        write("one"); git("add", "-A"); git("commit", "-q", "-m", "x"); git("push", "-q", "origin", "HEAD:main"); git("fetch", "-q", "origin")
+        expect(Audit.backupIssue(repo) == nil, "a pushed repository is saved")
+        write("two"); git("stash", "-q")
+        expect(Audit.backupIssue(repo) == "1 stash non sauvegardé", "reports a local stash")
+        git("push", "-q", "origin", "refs/stash:refs/heads/archive"); git("fetch", "-q", "origin")
+        expect(Audit.backupIssue(repo) == nil, "a stash pushed to a branch is saved")
+        git("checkout", "-q", "--detach"); write("three"); git("commit", "-q", "-a", "-m", "y")
+        expect(Audit.backupIssue(repo) == "1 commit non poussé", "reports a commit made on no branch")
+        git("checkout", "-q", "-"); git("update-index", "--assume-unchanged", "file")
+        expect(Audit.backupIssue(repo)?.contains("masqué") == true, "reports files hidden from git status")
+        git("update-index", "--no-assume-unchanged", "file"); git("config", "status.showUntrackedFiles", "no")
+        try? "new".write(toFile: repo + "/new", atomically: true, encoding: .utf8)
+        expect(Audit.backupIssue(repo) == "1 non commité", "reports untracked files even when git is told to hide them")
+    }
+
+    private static func supabase(_ expect: (Bool, String) -> Void) {
+        var calls: [[String]] = [], running = true, stopWorks = true
+        var fake = Supabase()
+        fake.engineRunning = { true }
+        fake.docker = { args, _ in
+            calls.append(args)
+            switch args[0] {
+            case "ps": return CommandResult(status: 0, output: !running ? "" : args.contains("-q") ? "id1\nid2\n" : "demo\ndemo\n")
+            case "stop": if stopWorks { running = false }; return CommandResult(status: stopWorks ? 0 : 1, output: "")
+            default: return CommandResult(status: 0, output: "")
+            }
+        }
+        expect(fake.stopAll().level == .ok && calls.contains(["stop", "id1", "id2"]) && calls.contains(["rm", "id1", "id2"]), "stops then removes the containers")
+        expect(!calls.joined().contains { $0.hasPrefix("-v") || $0.contains("volume") || $0 == "prune" }, "never touches the volumes")
+        calls = []; running = true; stopWorks = false
+        expect(fake.stopAll().level == .warning && !calls.contains { $0[0] == "rm" }, "removes nothing when stopping fails")
+        fake.docker = { _, _ in CommandResult(status: 1, output: "") }
+        expect(fake.check().level == .warning, "Docker not answering is a warning")
+        fake.engineRunning = { false }
+        expect(fake.check().level == .ok, "Docker stopped is fine")
+    }
+
+    /// The whole cycle on a simulated Mac: neither the firewall nor the app's preferences are touched.
+    @MainActor private static func travelMode(_ expect: (Bool, String) -> Void) async {
+        final class Mac: @unchecked Sendable {
+            var firewall: Firewall.State? = .init(level: 0, stealth: false)
+            var answer = Firewall.AdminResult.done
+            var published = Protection.off
+            var prompts: [String] = [], commands: [String] = []
+            var vpn = true, stops = 0
+        }
+        let suite = "com.niko.modevoyage.selftest"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        func make(_ mac: Mac) -> TravelMode {
+            var system = TravelMode.System()
+            system.readFirewall = { mac.firewall }
+            system.runAsAdmin = { command, prompt in
+                mac.commands.append(command); mac.prompts.append(prompt)
+                guard mac.answer == .done else { return mac.answer }
+                mac.firewall = command == Firewall.protectCommand ? .init(level: 2, stealth: true)
+                    : .init(level: command.hasSuffix("--setglobalstate off") ? 0 : 1, stealth: false)
+                return .done
+            }
+            system.stopSupabase = { mac.stops += 1; return Check(.ok, "Supabase", "") }
+            system.openVPN = {}
+            let live: (Firewall.State?) -> [Check] = { [Audit.firewallCheck($0), Check(mac.vpn ? .ok : .warning, "VPN", ""),
+                                                      Audit.portsCheck("COMMAND", services: ["web (80)"], blocked: $0?.blocksAll == true)] }
+            system.liveReport = live
+            system.fullReport = { _ in live(mac.firewall) }
+            system.readState = { mac.published }
+            system.writeState = { mac.published = $0 }
+            system.reloadControl = {}
+            system.showWindow = {}
+            system.defaults = defaults
+            return TravelMode(system: system)
+        }
+        func level(_ mode: TravelMode, _ title: String) -> Check.Level? { mode.checks.first { $0.title == title }?.level }
+
+        var mac = Mac(), mode = make(mac)
+        await mode.set(true)
+        expect(mode.active && mac.published == .protected && mac.stops == 1, "activation protects and stops Supabase")
+        mac.vpn = false
+        await mode.poll()
+        expect(level(mode, "VPN") == .warning, "a lost VPN shows without refreshing")
+        mac.firewall = nil
+        await mode.poll()
+        expect(mac.published == .unverified, "an unreadable firewall is never published as protected")
+        mac.firewall = .init(level: 2, stealth: true)
+        await mode.poll()
+        await mode.set(false)
+        expect(mac.firewall?.level == 0 && mac.published == .off, "previous settings survive one failed read")
+        expect(mac.prompts.last?.contains("éteindre complètement") == true, "the prompt says that the firewall will be turned off")
+
+        mac = Mac(); mode = make(mac)
+        await mode.set(true)
+        mac.firewall = .init(level: 0, stealth: false)
+        await mode.set(false)
+        expect(!mode.active && mac.published == .off && mac.commands.count == 1, "turning off never republishes an old protected state")
+        expect(level(mode, "Ports TCP") == .warning, "ports follow the firewall")
+
+        mac = Mac(); mode = make(mac); mac.answer = .cancelled
+        await mode.set(true)
+        expect(!mode.active && mac.published == .off && mac.stops == 0 && mode.message?.contains("Annulé") == true, "a cancelled password changes nothing")
+        await mode.refresh()
+        expect(mode.message == nil, "refreshing clears the old message")
+
+        mac = Mac(); mode = make(mac)
+        await mode.set(true)
+        mac.firewall = .init(level: 1, stealth: true)
+        await mode.poll()
+        mac.firewall = .init(level: 2, stealth: true)
+        await mode.set(false)
+        expect(mac.firewall?.level == 1, "an outdated setting never turns the firewall off")
+
+        mac = Mac(); mode = make(mac)
+        async let startup: Void = mode.refresh()
+        await mode.set(true)
+        await startup
+        expect(mode.active && mode.busy == nil, "a click during the startup report is kept")
+        mode.willQuit()
+        expect(mac.published == .unverified, "quitting withdraws the claim")
     }
 }
