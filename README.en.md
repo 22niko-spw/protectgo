@@ -4,7 +4,7 @@
 
 <p align="center">Protects your Mac on public Wi-Fi, in one click from Control Center.</p>
 
-<p align="center"><a href="README.md">Français</a> · English</p>
+<p align="center"><a href="https://22niko-spw.github.io/protectgo/en/">Website</a> · <a href="README.md">Français</a> · English</p>
 
 On a train, in a café or at a hotel, other devices on the network can try to reach your Mac. ProtectGo blocks non-essential incoming connections, stops your local Supabase databases, opens your VPN and tells you what is left to fix. If your VPN drops along the way, a notification warns you.
 

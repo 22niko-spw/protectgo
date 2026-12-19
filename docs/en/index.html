@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProtectGo: work from the train without exposing your ports</title>
+<meta name="description" content="ProtectGo blocks incoming connections to your Mac, stops your local Supabase stacks and opens your VPN, in one click from Control Center.">
+<link rel="canonical" href="https://22niko-spw.github.io/protectgo/en/">
+<link rel="alternate" hreflang="fr" href="https://22niko-spw.github.io/protectgo/">
+<link rel="alternate" hreflang="en" href="https://22niko-spw.github.io/protectgo/en/">
+<meta property="og:title" content="ProtectGo: work from the train without exposing your ports">
+<meta property="og:description" content="ProtectGo blocks incoming connections to your Mac, stops your local Supabase stacks and opens your VPN, in one click from Control Center.">
+<meta property="og:image" content="https://22niko-spw.github.io/protectgo/app.en.png">
+<meta name="theme-color" content="#0c4538">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="hero">
+<nav class="wrap" aria-label="Main">
+<a class="brand" href="./"><img src="../logo.svg" width="40" height="40" alt="">ProtectGo</a>
+<a class="jump" href="#dev">For developers</a><a class="jump" href="#limits">Limits</a><a class="jump" href="#install">Install</a>
+<a href="../" hreflang="fr" lang="fr">Français</a>
+<a href="https://github.com/22niko-spw/protectgo">GitHub</a>
+</nav>
+<div class="wrap stage">
+<div>
+<h1>Work from the train without exposing your ports</h1>
+<p class="lead">ProtectGo blocks incoming connections to your Mac, stops your local Supabase stacks and opens your VPN, in one click from Control Center.</p>
+<div class="actions"><a class="button" href="https://github.com/22niko-spw/protectgo/releases/latest">Download for Mac</a><a href="#dev">See what it checks</a></div>
+<p class="needs">Free and open source. macOS 26 or later.</p>
+</div>
+<div class="seat" data-on="Demonstration: ProtectGo is on, incoming connections are blocked" data-off="Demonstration: ProtectGo is off">
+<div class="view"><svg viewBox="0 0 600 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#7fb0a2"/><stop offset=".45" stop-color="#f0d3a0"/><stop offset=".7" stop-color="#f2a268"/></linearGradient>
+<path id="far" fill="#8fa98a" d="M-1 300h1c50-40 110-62 180-30s110 22 170-14 100-24 140 22 70 52 110 22h1v260H-1z"/>
+<g id="mid"><path fill="#4f8168" d="M-1 352h1c60-34 130-62 210-32s130 18 190-14 130 78 200 46h1v208H-1z"/><path fill="#1b4c3c" d="M150 372l18-58 18 58zM180 376l14-44 14 44zM478 392l16-52 16 52z"/></g>
+<path id="near" fill="#2a6350" d="M-1 410h1c80-24 160-30 260-8s240 42 340 8h1v150H-1z"/>
+<g id="line" stroke="#173f33" fill="none"><path stroke-width="7" d="M300 560V92"/><path stroke-width="4" d="M300 120h60M300 168l56-46"/><path stroke-width="2" d="M300 120q300 44 600 0M300 182q300 26 600 0"/></g></defs>
+<path fill="url(#sky)" d="M0 0h600v560H0z"/><circle cx="392" cy="246" r="44" fill="#fbe9c6"/>
+<g class="roll far"><use href="#far"/><use href="#far" x="600"/></g><g class="roll mid"><use href="#mid"/><use href="#mid" x="600"/></g><g class="roll near"><use href="#near"/><use href="#near" x="600"/></g>
+<path fill="#123a2f" d="M0 486q300-26 600 0v74H0z"/><g class="roll line"><use href="#line" x="-600"/><use href="#line"/><use href="#line" x="600"/></g></svg></div>
+<button class="control" type="button" role="switch" aria-checked="false" aria-label="Try the ProtectGo toggle"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-2.4 1.7-4.7 2.3-7 2.4V11c0 5 2.900 8.200 7 10 4.100-1.800 7-5 7-10V5.400c-2.300-.1-4.600-.7-7-2.400z"/></svg></i><span><b>ProtectGo</b><span class="when-off">Off</span><span class="when-on"><span>Incoming blocked</span></span></span></button>
+<div class="app">
+<div class="bar" aria-hidden="true"><u></u><u></u><u></u>ProtectGo</div>
+<p class="state"><span class="when-off">ProtectGo is off</span><span class="when-on">ProtectGo is on</span></p>
+<ul class="rows">
+<li><span class="when-off"><svg class="bad" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="m5.4 5.4 5.2 5.2m0-5.2-5.2 5.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="when-on"><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="m4.6 8.3 2.3 2.3 4.5-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>Firewall</b><span><span class="when-off">Off</span><span class="when-on">Blocks non-essential incoming connections</span></span></li>
+<li><span class="when-off"><svg class="warn" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 15.5 14.5H.5Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/><path d="M8 6v4m0 2v.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="when-on"><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="m4.6 8.3 2.3 2.3 4.5-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>VPN</b><span><span class="when-off">Not connected: connect your VPN</span><span class="when-on">Traffic goes through a VPN</span></span></li>
+<li><span class="when-off"><svg class="warn" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 15.5 14.5H.5Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/><path d="M8 6v4m0 2v.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="when-on"><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="m4.6 8.3 2.3 2.3 4.5-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>Supabase</b><span><span class="when-off">Running: my-site</span><span class="when-on">Stopped, data kept: my-site</span></span></li>
+<li><span class="when-off"><svg class="warn" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 15.5 14.5H.5Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/><path d="M8 6v4m0 2v.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="when-on"><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="m4.6 8.3 2.3 2.3 4.5-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>TCP ports</b><span><span class="when-off">Visible from the network: node (3000)</span><span class="when-on">Filtered by the firewall: node (3000)</span></span></li>
+<li><span class="when-off"><svg class="warn" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 15.5 14.5H.5Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/><path d="M8 6v4m0 2v.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="when-on"><svg class="warn" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 15.5 14.5H.5Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/><path d="M8 6v4m0 2v.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></span><b>Backup</b><span><span class="when-off">my-site (2 uncommitted)</span><span class="when-on">my-site (2 uncommitted)</span></span></li>
+</ul>
+<div class="foot"><span>Demonstration: try the toggle</span><button type="button"><span class="when-off">Turn On</span><span class="when-on">Turn Off</span></button></div>
+</div>
+<p class="hidden" role="status"></p>
+</div>
+</div>
+</header>
+
+<main id="main">
+<section id="dev"><div class="wrap">
+<h2>Your dev server may be open to the whole carriage</h2><p class="intro">On public Wi-Fi, other devices can try to reach your Mac. ProtectGo looks at what a dev setup leaves running and tells you what to fix.</p>
+<div class="dev">
+<article><div><h3>The ports you forgot about</h3><p>It lists the programs that listen on the network, and 16 common macOS services such as SSH or screen sharing. Your projects stay reachable on <code>localhost</code>.</p><div class="tags"><span class="tag">:3000</span><span class="tag">:5173</span><span class="tag">:8080</span><span class="tag">:22</span></div></div><div class="says"><div><svg class="warn" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 15.5 14.5H.5Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/><path d="M8 6v4m0 2v.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg><div><b>TCP ports</b>Visible from the network: node (3000)</div></div><div><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="m4.6 8.3 2.3 2.3 4.5-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>TCP ports</b>Filtered by the firewall: node (3000)</div></div></div></article>
+<article><div><h3>Local Supabase databases</h3><p>It stops the ones running in Docker Desktop and keeps their data. Once home, <code>supabase start</code> brings them back.</p><div class="tags"><span class="tag">:54321</span><span class="tag">:54322</span></div></div><div class="says"><div><svg class="warn" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 15.5 14.5H.5Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/><path d="M8 6v4m0 2v.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg><div><b>Supabase</b>Running: my-site</div></div><div><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="m4.6 8.3 2.3 2.3 4.5-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Supabase</b>Stopped, data kept: my-site</div></div></div></article>
+<article><div><h3>Code that only exists on your Mac</h3><p>A Mac can get lost or stolen on the way. Before you leave, it finds projects without a remote, uncommitted changes, unpushed commits and forgotten stashes.</p></div><div class="says"><div><svg class="warn" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 15.5 14.5H.5Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/><path d="M8 6v4m0 2v.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg><div><b>Backup</b>my-site (2 uncommitted, 1 unpushed commit)</div></div><div><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="m4.6 8.3 2.3 2.3 4.5-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Backup</b>All projects are pushed</div></div></div></article>
+</div></div></section>
+
+<section class="trip"><div class="wrap">
+<h2>One click when you leave, one when you arrive</h2>
+<div class="legs"><div><h3>You board the train</h3><ol><li><b>You click the toggle</b><span>macOS asks for Touch ID or your password. ProtectGo sees neither.</span></li><li><b>The firewall blocks incoming connections</b><span>Stealth mode turns on too.</span></li><li><b>Your local Supabase stacks stop</b><span>No Docker volume is removed.</span></li><li><b>Your VPN opens</b><span>You connect it, then ProtectGo checks that traffic really goes through it.</span></li></ol></div><div><h3>You are back home</h3><ol><li><b>You click again</b><span>macOS asks for your approval once more.</span></li><li><b>The firewall returns to its previous state</b><span>If it was off, it is turned off again.</span></li><li><b>Nothing else moves</b><span>Your VPN stays open, and you choose which databases to restart.</span></li></ol></div></div>
+</div></section>
+
+<section><div class="wrap alert">
+<div><h2>If your VPN drops, you know</h2><p class="intro">A notification arrives less than 20 seconds after the drop, only once. ProtectGo checks where traffic really goes, whatever the VPN brand.</p></div>
+<div class="note"><img src="../logo.svg" width="44" height="44" alt=""><div><b>Your VPN no longer protects you</b>Not connected: connect your VPN</div><time>now</time></div>
+</div></section>
+
+<section class="limits" id="limits"><div class="wrap">
+<h2>What it does not do</h2><p class="intro">A security tool should also say where it stops.</p><dl><div><dt>Outgoing connections</dt><dd>It does not protect against fake websites or malware that is already installed.</dd></div><div><dt>Connecting the VPN</dt><dd>It opens your VPN and watches it, but connecting is up to you. It does not block traffic if the VPN drops.</dd></div><div><dt>DNS leaks and UDP ports</dt><dd>They are not checked.</dd></div></dl>
+</div></section>
+
+<section><div class="wrap open">
+<div><h2>Check it yourself</h2><p class="intro">All the code is public, and this command prints the report without changing anything.</p><pre tabindex="0"><code>/Applications/ProtectGo.app/Contents/MacOS/ProtectGo --audit</code></pre></div>
+<ul><li>No account, no statistics, no server</li><li>No administrator service installed permanently</li><li>A check that fails is never shown in green</li><li>Nothing found inside your projects is executed</li><li>App signed and checked by Apple, MIT license</li></ul>
+</div></section>
+
+<section class="install" id="install"><div class="wrap">
+<h2>Ready before the departure call</h2><ol class="steps"><li>Download the zip and drag ProtectGo to Applications.</li><li>Open the app and choose your VPN, or say that you have none.</li><li>Add the toggle with “Edit Controls” in Control Center.</li></ol>
+<a class="button" href="https://github.com/22niko-spw/protectgo/releases/latest">Download for Mac</a>
+<p class="needs">macOS 26 or later. Prefer to build it? A free Apple account and Xcode are enough, and the user guide explains how.</p>
+</div></section>
+</main>
+<footer><div class="wrap"><p>ProtectGo, MIT license</p><a href="https://github.com/22niko-spw/protectgo/blob/main/README.en.md">User guide</a><a href="https://github.com/22niko-spw/protectgo">Source code</a><a href="https://github.com/22niko-spw/protectgo/issues">Report a problem</a></div></footer>
+</body>
+</html>
