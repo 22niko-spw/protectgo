@@ -77,6 +77,10 @@ Si l'app choisie ne ressemble pas à un VPN, un avertissement s'affiche, mais tu
 
 Ce choix ne change rien à la vérification : ProtectGo regarde si le trafic du Mac passe par un tunnel VPN, quelle que soit la marque. Seul NordVPN a été testé. Pour un VPN sans app, par exemple réglé dans Réglages Système, coche **Je n'utilise pas de VPN** : il sera quand même vérifié. Une extension de navigateur ou un VPN qui ne couvre qu'une partie du trafic s'affiche comme non connecté.
 
+### Choisir ton dossier de projets
+
+La ligne « Sauvegarde » du bilan vérifie les projets rangés dans `~/Projets`. Si les tiens sont ailleurs, clique sur l'engrenage, puis sur **Changer…** à côté de **Dossier de projets**. Tu peux choisir un dossier qui contient plusieurs projets, ou un seul projet.
+
 ## Utiliser
 
 1. Avant de rejoindre un wifi public, clique sur l'interrupteur et entre ton mot de passe.
@@ -114,7 +118,7 @@ L'app reste ouverte tant que la protection est active, même fenêtre fermée. C
 | Ports TCP | Les services de ton Mac ouverts sur le réseau |
 | Disque | Le chiffrement FileVault |
 | Verrouillage | Le délai avant la demande du mot de passe après la veille |
-| Sauvegarde | Les projets git de `~/Projets` sont commités et poussés, d'après le dernier échange avec le dépôt distant |
+| Sauvegarde | Les projets git de ton dossier de projets sont commités et poussés, d'après le dernier échange avec le dépôt distant |
 
 Le pare-feu, le VPN et les ports sont revérifiés toutes les 10 secondes et dès que le réseau change. Le reste l'est à l'ouverture, à chaque bascule et avec **Actualiser**.
 
@@ -169,7 +173,7 @@ ProtectGo n'envoie aucune donnée : ni compte, ni statistiques, ni serveur. Pour
 | Ce qui est enregistré | Où |
 |---|---|
 | L'état affiché par l'interrupteur | `~/Library/Application Support/ProtectGo/state` |
-| L'app VPN choisie | Les préférences `com.niko.protectgo` |
+| L'app VPN et le dossier de projets choisis | Les préférences `com.niko.protectgo` |
 | L'état du pare-feu avant l'activation, effacé une fois le blocage levé | Les préférences `com.niko.protectgo` |
 
 Le bilan affiche des noms de projets et d'apps, mais il n'est pas enregistré. Relis-le avant de partager une capture d'écran.

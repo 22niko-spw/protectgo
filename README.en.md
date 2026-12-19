@@ -79,6 +79,10 @@ If the chosen app does not look like a VPN, a warning appears, but you can conti
 
 This choice does not affect the check: ProtectGo looks at whether the Mac's traffic goes through a VPN tunnel, whatever the brand. Only NordVPN has been tested. For a VPN without an app, for instance one set up in System Settings, tick **Je n'utilise pas de VPN**: it is still checked. A browser extension, or a VPN that covers only part of the traffic, shows as not connected.
 
+### Choose your projects folder
+
+The "Sauvegarde" (backup) line of the report checks the projects in `~/Projets`. If yours are elsewhere, click the gear, then **Changer…** (change) next to **Dossier de projets** (projects folder). You can choose a folder that holds several projects, or a single project.
+
 ## Use
 
 1. Before joining a public Wi-Fi network, click the toggle and enter your password.
@@ -116,7 +120,7 @@ The app stays open while protection is on, even with its window closed: it is wh
 | Ports TCP | Services on your Mac that are open to the network |
 | Disque (disk) | FileVault encryption |
 | Verrouillage (lock) | The delay before a password is required after sleep |
-| Sauvegarde (backup) | Git projects in `~/Projets` are committed and pushed, as of the last exchange with the remote |
+| Sauvegarde (backup) | Git projects in your projects folder are committed and pushed, as of the last exchange with the remote |
 
 The firewall, VPN and ports are checked again every 10 seconds and whenever the network changes. The rest is checked at launch, on every toggle and with **Actualiser** (refresh).
 
@@ -171,7 +175,7 @@ ProtectGo sends no data: no account, no statistics, no server. To check ports, i
 | What is stored | Where |
 |---|---|
 | The state shown by the toggle | `~/Library/Application Support/ProtectGo/state` |
-| The chosen VPN app | The `com.niko.protectgo` preferences |
+| The chosen VPN app and projects folder | The `com.niko.protectgo` preferences |
 | The firewall state before activation, erased once blocking is lifted | The `com.niko.protectgo` preferences |
 
 The report shows project and app names, but it is not stored. Read it again before sharing a screenshot.
